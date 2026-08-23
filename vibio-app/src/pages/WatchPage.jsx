@@ -20,24 +20,24 @@ const WatchPage = () => {
 
   // Dữ liệu phim từ local tích hợp embed để phát video
   const movieDetails = {
-    1: { tmdbId: 1576, title: "Resident Evil (2002)", year: "2002", duration: "1h 40m", desc: "A special military unit fights a powerful, out-of-control supercomputer and hundreds of scientists who have mutated into flesh-eating creatures after a laboratory accident." }, // them id: 1, title: "Resident Evil (2002)", year: "2002", duration: "1h 40m", desc: "A special military unit fights a powerful, out-of-control supercomputer and hundreds of scientists who have mutated into flesh-eating creatures after a laboratory accident." de them vao du lieu phim cua trang xem phim Resident Evil
-    2: { tmdbId: 1577, title: "Resident Evil: Apocalypse (2004)", year: "2004", duration: "1h 34m", desc: "Alice awakens in Raccoon City, only to find it has become infested with zombies and monsters. With the help of Jill Valentine and Carlos Olivera, Alice must find a way out of the city before it is destroyed by a nuclear missile." }, // them id: 2, title: "Resident Evil: Apocalypse (2004)", year: "2004", duration: "1h 34m", desc: "Alice awakens in Raccoon City, only to find it has become infested with zombies and monsters. With the help of Jill Valentine and Carlos Olivera, Alice must find a way out of the city before it is destroyed by a nuclear missile." de them vao du lieu phim cua trang xem phim Resident Evil
-    3: { tmdbId: 7737, title: "Resident Evil: Extinction (2007)", year: "2007", duration: "1h 34m", desc: "Survivors of the Raccoon City catastrophe travel across the Nevada desert, hoping to make it to Alaska. Alice joins the caravan and their fight against the evil Umbrella Corp." },
-    4: { tmdbId: 35791, title: "Resident Evil: Afterlife (2010)", year: "2010", duration: "1h 37m", desc: "While still out to destroy the evil Umbrella Corporation, Alice joins a group of survivors living in a prison surrounded by the infected who also want to relocate to the mysterious but supposedly unharmed safe haven known only as Arcadia." },
-    5: { tmdbId: 71679, title: "Resident Evil: Retribution (2012)", year: "2012", duration: "1h 35m", desc: "Alice fights alongside a resistance movement to regain her freedom from an Umbrella Corporation testing facility." },
-    6: { tmdbId: 173897, title: "Resident Evil: The Final Chapter (2016)", year: "2016", duration: "1h 47m", desc: "Picking up immediately after the events in Resident Evil: Retribution, Alice is the only survivor of what was meant to be humanity's final stand against the undead. Now, she must return to where the nightmare began." },
-    7: { tmdbId: 460458, title: "Resident Evil: Welcome to Raccoon City (2021)", year: "2021", duration: "1h 47m", desc: "Once the booming home of pharmaceutical giant Umbrella Corporation, Raccoon City is now a dying Midwestern town. The company's exodus left the city a wasteland...with great evil brewing below the surface. When that evil is unleashed, the townspeople are forever...changed...and a small group of survivors must work together to uncover the truth behind Umbrella and make it through the night." },
+    1: { tmdbId: 1576, title: "Resident Evil (2002)", year: "2002", duration: "1h 40m", desc: "A special military unit fights a powerful, out-of-control supercomputer and hundreds of scientists who have mutated into flesh-eating creatures after a laboratory accident.", ophimEmbed: "https://player.phimapi.com/player/?url=https://s6.kkphimplayer6.com/20250716/TxAyqdyl/index.m3u8" },
+    2: { tmdbId: 1577, title: "Resident Evil: Apocalypse (2004)", year: "2004", duration: "1h 34m", desc: "Alice awakens in Raccoon City, only to find it has become infested with zombies and monsters. With the help of Jill Valentine and Carlos Olivera, Alice must find a way out of the city before it is destroyed by a nuclear missile.", ophimEmbed: "https://player.phimapi.com/player/?url=https://s6.kkphimplayer6.com/20250716/6lYohi5e/index.m3u8" },
+    3: { tmdbId: 7737, title: "Resident Evil: Extinction (2007)", year: "2007", duration: "1h 34m", desc: "Survivors of the Raccoon City catastrophe travel across the Nevada desert, hoping to make it to Alaska. Alice joins the caravan and their fight against the evil Umbrella Corp.", ophimEmbed: "https://player.phimapi.com/player/?url=https://s6.kkphimplayer6.com/20250716/2EPGZrX6/index.m3u8" },
+    4: { tmdbId: 35791, title: "Resident Evil: Afterlife (2010)", year: "2010", duration: "1h 37m", desc: "While still out to destroy the evil Umbrella Corporation, Alice joins a group of survivors living in a prison surrounded by the infected who also want to relocate to the mysterious but supposedly unharmed safe haven known only as Arcadia.", ophimEmbed: "https://player.phimapi.com/player/?url=https://s6.kkphimplayer6.com/20250716/HqHvtiEN/index.m3u8" },
+    5: { tmdbId: 71679, title: "Resident Evil: Retribution (2012)", year: "2012", duration: "1h 35m", desc: "Alice fights alongside a resistance movement to regain her freedom from an Umbrella Corporation testing facility.", ophimEmbed: "https://player.phimapi.com/player/?url=https://s6.kkphimplayer6.com/20250716/s06FNZlT/index.m3u8" },
+    6: { tmdbId: 173897, title: "Resident Evil: The Final Chapter (2016)", year: "2016", duration: "1h 47m", desc: "Picking up immediately after the events in Resident Evil: Retribution, Alice is the only survivor of what was meant to be humanity's final stand against the undead. Now, she must return to where the nightmare began.", ophimEmbed: "https://player.phimapi.com/player/?url=https://s6.kkphimplayer6.com/20250716/EFe5T6Fu/index.m3u8" },
+    7: { tmdbId: 460458, title: "Resident Evil: Welcome to Raccoon City (2021)", year: "2021", duration: "1h 47m", desc: "Once the booming home of pharmaceutical giant Umbrella Corporation, Raccoon City is now a dying Midwestern town. The company's exodus left the city a wasteland...with great evil brewing below the surface. When that evil is unleashed, the townspeople are forever...changed...and a small group of survivors must work together to uncover the truth behind Umbrella and make it through the night.", ophimEmbed: "https://player.phimapi.com/player/?url=https://s2.phim1280.tv/20231021/wiwBfHVR/index.m3u8" },
   };
 
-  // Tự động tạo 100 phần Siêu Đạo Chích Kid
-  for (let i = 1; i <= 100; i++) { // tao 100 tap phim sieu dao chich kid
-    const id = i + 7; // id phim sieu dao chich kid se bat dau tu tap 8 (7 + 1 = 8)
-    movieDetails[id] = { // thong tin phim sieu dao chich kid
-      tmdbId: 28808, // Detective Conan: The Last Wizard of the Century làm chuẩn
-      title: `Siêu Đạo Chích Kid - Phần ${i}`, // tiem phim
-      year: "2024", // nam san xuat
-      duration: "45m", // thoi luong
-      desc: `Đây là tập ${i} trong chuỗi phim về Siêu Đạo Chích Kaito Kid (1412) với những màn ảo thuật trộm cắp đỉnh cao và những cuộc đấu trí nghẹt thở.`
+  // Tự động tạo 100 phần Thám Tử Lừng Danh Conan
+  for (let i = 1; i <= 100; i++) { 
+    const id = i + 7; 
+    movieDetails[id] = { 
+      tmdbId: 28808, 
+      title: `Thám Tử Lừng Danh Conan - Tập ${i}`, 
+      year: "2024", 
+      duration: "25m", 
+      desc: `Đây là tập ${i} trong chuỗi phim về Thám Tử Lừng Danh Conan.`
     };
   }
 
@@ -240,6 +240,7 @@ const WatchPage = () => {
 
   const [embedUrl, setEmbedUrl] = React.useState("");
   const [embedBaseUrl, setEmbedBaseUrl] = React.useState("");
+  const [dynamicMovie, setDynamicMovie] = React.useState(null);
   const [isChannel, setIsChannel] = React.useState(false);
   const [channelStream, setChannelStream] = React.useState("");
   const [channelPrograms, setChannelPrograms] = React.useState([]);
@@ -352,10 +353,33 @@ const WatchPage = () => {
       setIsChannel(false);
       setChannelPrograms([]);
       setSelectedProgram(null);
-      // Mặc định dùng vidsrc.to cho phim quốc tế
-      let defaultUrl = `https://vidsrc.to/embed/movie/${movie.tmdbId}`;
+      // Mặc định dùng vidsrc.net cho phim quốc tế
+      let defaultUrl = `https://vidsrc.net/embed/movie/${movie.tmdbId}`;
 
-      if (parseInt(id) >= 200) {
+      if (id && id.toString().startsWith('vn-')) {
+        const slug = id.toString().replace('vn-', '');
+        try {
+          const detailRes = await fetch(`https://phimapi.com/phim/${slug}`);
+          const detailData = await detailRes.json();
+          if (detailData?.movie) {
+            setDynamicMovie({
+              title: detailData.movie.name,
+              year: detailData.movie.year || '',
+              duration: detailData.movie.time || '',
+              desc: detailData.movie.content ? detailData.movie.content.replace(/<[^>]*>?/gm, '') : ''
+            });
+          }
+          if (detailData?.episodes?.[0]?.server_data?.[0]?.link_embed) {
+            setEmbedBaseUrl(detailData.episodes[0].server_data[0].link_embed);
+            setEmbedUrl(applyResolutionToUrl(detailData.episodes[0].server_data[0].link_embed, resolution));
+            return;
+          }
+        } catch (error) {
+          console.error("Lỗi khi fetch API phim Việt từ PhimAPI:", error);
+        }
+        setEmbedBaseUrl('NOT_FOUND');
+        setEmbedUrl('NOT_FOUND');
+      } else if (parseInt(id) >= 200 && parseInt(id) <= 258) {
         // Xử lý riêng cho phim Việt Nam (Galaxy Play)
         const cleanTitle = movie.title.replace(/\s\(\d{4}\)$/, '').trim();
         const movieYear = parseInt(movie.year);
@@ -414,14 +438,50 @@ const WatchPage = () => {
           console.error("Lỗi khi fetch API phim Việt:", error);
         }
 
-        // 3. Nếu không tìm thấy trên API phim Việt, thử dùng embed service với TMDB ID
-        // vidsrc.to hỗ trợ nhiều phim qua TMDB ID
-        const base = `https://vidsrc.to/embed/movie/${movie.tmdbId}`;
-        setEmbedBaseUrl(base);
-        setEmbedUrl(applyResolutionToUrl(base, resolution));
+        try {
+          // 3. Thử tìm trên PhimAPI
+          const phimapiSearchRes = await fetch(`https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(cleanTitle)}&limit=10`);
+          const phimapiSearchData = await phimapiSearchRes.json();
+          if (phimapiSearchData?.data?.items?.length > 0) {
+            const bestPhimapi = phimapiSearchData.data.items.find(item =>
+              item.name === cleanTitle && (!item.year || parseInt(item.year) === movieYear)
+            ) || phimapiSearchData.data.items.find(item =>
+              item.name?.includes(cleanTitle)
+            );
+
+            if (bestPhimapi) {
+              const detailRes = await fetch(`https://phimapi.com/phim/${bestPhimapi.slug}`);
+              const detailData = await detailRes.json();
+              if (detailData?.episodes?.[0]?.server_data?.[0]?.link_embed) {
+                setEmbedBaseUrl(detailData.episodes[0].server_data[0].link_embed);
+                setEmbedUrl(applyResolutionToUrl(detailData.episodes[0].server_data[0].link_embed, resolution));
+                return;
+              }
+            }
+          }
+        } catch (error) {
+          console.error("Lỗi khi fetch API PhimAPI:", error);
+        }
+
+        // 4. Nếu không tìm thấy, set URL thành NOT_FOUND
+        setEmbedBaseUrl('NOT_FOUND');
+        setEmbedUrl('NOT_FOUND');
 
       } else if (parseInt(id) >= 8 && parseInt(id) <= 107) {
-        // Phim Siêu Đạo Chích Kid (Conan)
+        // Phim Thám Tử Lừng Danh Conan
+        try {
+          const epIndex = parseInt(id) - 8;
+          const detailRes = await fetch(`https://phimapi.com/phim/tham-tu-lung-danh-conan`);
+          const detailData = await detailRes.json();
+          const embedLink = detailData?.episodes?.[0]?.server_data?.[epIndex]?.link_embed;
+          if (embedLink) {
+            setEmbedBaseUrl(embedLink);
+            setEmbedUrl(applyResolutionToUrl(embedLink, resolution));
+            return;
+          }
+        } catch (e) {
+          console.error("Lỗi khi lấy link Conan:", e);
+        }
         const base = `https://www.youtube.com/embed/9G3Xg_v1GGE?autoplay=1`;
         setEmbedBaseUrl(base);
         setEmbedUrl(applyResolutionToUrl(base, resolution));
@@ -469,9 +529,9 @@ const WatchPage = () => {
             console.error("Lỗi khi lấy link Cyberpunk từ Ophim:", e);
           }
 
-          // 3. Last resort: vidsrc.to
+          // 3. Last resort: vidsrc.net
           const season = isSeason2 ? 2 : 1;
-          finalUrl = `https://vidsrc.to/embed/tv/105248/${season}/${ep}`;
+          finalUrl = `https://vidsrc.net/embed/tv/105248/${season}/${ep}`;
         } else if (id && id.toString().startsWith('sao-')) {
           const parts = id.toString().split('-');
           const season = parseInt(parts[1]);
@@ -494,8 +554,8 @@ const WatchPage = () => {
             console.error("Lỗi khi lấy link SAO từ Ophim:", e);
           }
 
-          // Fallback to vidsrc.to if Ophim fails
-          finalUrl = `https://vidsrc.to/embed/tv/tt2250192/${parts[1]}/${parts[2]}`;
+          // Fallback to vidsrc.net if Ophim fails
+          finalUrl = `https://vidsrc.net/embed/tv/tt2250192/${parts[1]}/${parts[2]}`;
         } else if (id && (id.toString().includes('john-wick') || id.toString().includes('thanh-guom-diet-quy') || id.toString().includes('doraemon'))) {
           try {
             const ophimDetailRes = await fetch(`https://ophim1.com/v1/api/phim/${id}`);
@@ -509,7 +569,7 @@ const WatchPage = () => {
           } catch (e) {
             console.error("Lỗi khi lấy link từ Ophim:", e);
           }
-          finalUrl = `https://vidsrc.to/embed/movie/${movie?.tmdbId || ''}`;
+          finalUrl = `https://vidsrc.net/embed/movie/${movie?.tmdbId || ''}`;
         } else if (id && id.toString().replace(/ /g, '-').startsWith('aot-')) {
           const normalizedId = id.toString().replace(/ /g, '-');
           const parts = normalizedId.split('-');
@@ -539,10 +599,10 @@ const WatchPage = () => {
             }
           }
 
-          finalUrl = `https://vidsrc.to/embed/tv/tt2560140/${season}/${episode}`;
+          finalUrl = `https://vidsrc.net/embed/tv/tt2560140/${season}/${episode}`;
         } else {
-          // Fallback dùng vidsrc.to
-          finalUrl = `https://vidsrc.to/embed/movie/${movie.tmdbId}`;
+          // Fallback dùng vidsrc.net
+          finalUrl = `https://vidsrc.net/embed/movie/${movie.tmdbId}`;
         }
 
         setEmbedBaseUrl(finalUrl);
@@ -559,9 +619,9 @@ const WatchPage = () => {
     try {
       const u = new URL(url);
 
-      // vidsrc.to embed thường không hỗ trợ đổi chất lượng qua query `quality/q`
+      // vidsrc.net embed thường không hỗ trợ đổi chất lượng qua query `quality/q`
       // nên giữ nguyên URL để tránh iframe load hoài/black screen.
-      if (u.hostname.includes('vidsrc.to')) {
+      if (u.hostname.includes('vidsrc.net')) {
         return url;
       }
 
@@ -799,7 +859,6 @@ const WatchPage = () => {
                 height="100%"
                 frameBorder="0"
                 allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; web-share"
-                sandbox="allow-scripts allow-same-origin allow-presentation"
                 title={selectedProgram?.title || movie.title}
                 style={{ border: 'none' }}
               />
@@ -879,6 +938,12 @@ const WatchPage = () => {
               </div>
             )}
           </div>
+        ) : embedUrl === 'NOT_FOUND' ? (
+          <div style={{ width: '100%', height: '100%', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', padding: '2rem', textAlign: 'center' }}>
+            <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>🎥</div>
+            <h2 style={{ color: '#fff', fontSize: '1.5rem', marginBottom: '0.5rem' }}>Phim đang chiếu rạp hoặc chưa có bản quyền online</h2>
+            <p style={{ color: '#aaa', maxWidth: '400px' }}>Rất tiếc, bộ phim <strong>{movie?.title}</strong> hiện chưa có bản phát hành trực tuyến. Vui lòng quay lại sau hoặc chọn một bộ phim khác.</p>
+          </div>
         ) : (
           <iframe
             className="main-video-player"
@@ -889,7 +954,7 @@ const WatchPage = () => {
             scrolling="no"
             allow="autoplay *; encrypted-media *; fullscreen *; picture-in-picture *; web-share *; clipboard-write *"
             allowFullScreen
-            title={movie.title}
+            title={movie?.title || 'Video'}
             style={{ border: 'none' }}
           />
         )}
