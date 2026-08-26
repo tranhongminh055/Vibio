@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Settings, CreditCard, Bell, Shield, HelpCircle, LogOut } from 'lucide-react';
+import { User, LogOut } from 'lucide-react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from '../firebase';
 import './HomePage.css';
@@ -52,11 +52,6 @@ const ProfilePage = () => {
 
   const menuItems = [
     { icon: <User size={20} />, label: 'Thông tin cá nhân', active: true },
-    { icon: <CreditCard size={20} />, label: 'Quản lý thanh toán', active: false },
-    { icon: <Bell size={20} />, label: 'Cài đặt thông báo', active: false },
-    { icon: <Shield size={20} />, label: 'Bảo mật tài khoản', active: false },
-    { icon: <Settings size={20} />, label: 'Cài đặt chung', active: false },
-    { icon: <HelpCircle size={20} />, label: 'Trợ giúp & CSKH', active: false },
   ];
 
   return (
