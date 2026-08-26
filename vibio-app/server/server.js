@@ -19,6 +19,7 @@ app.use(cors({
     try {
       const u = new URL(origin);
       if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return callback(null, true);
+      if (u.hostname.endsWith('web.app') || u.hostname.endsWith('firebaseapp.com')) return callback(null, true);
     } catch (e) {
       // If origin is malformed, reject
     }
