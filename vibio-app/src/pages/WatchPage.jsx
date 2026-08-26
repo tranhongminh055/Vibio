@@ -260,8 +260,15 @@ const WatchPage = () => {
   const RESOLUTIONS = ['Auto', '144p', '240p', '360p', '480p', '720p', '1080p', '4K'];
 
   useEffect(() => {
-    // Cuộn lên đầu khi tải xong
-    window.scrollTo(0, 0);
+    // Cuộn đến chi tiết hoặc lên đầu trang khi tải xong
+    if (location.hash === '#details') {
+      setTimeout(() => {
+        const el = document.getElementById('details');
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 300);
+    } else {
+      window.scrollTo(0, 0);
+    }
 
     const fetchEmbed = async () => {
       // If this id belongs to a channel, use video element stream instead of embed lookup
@@ -1046,7 +1053,7 @@ const WatchPage = () => {
       )}
 
       {/* Thông tin phim */}
-      <div className="watch-movie-info">
+      <div className="watch-movie-info" id="details">
         {movie.poster && (
           <img className="watch-poster" src={movie.poster} alt={`${movie.title} poster`} />
         )}

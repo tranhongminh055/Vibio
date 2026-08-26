@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { db } from '../firebase';
+import { collection, query, getDocs, deleteDoc, doc } from 'firebase/firestore';
 import {
   Home,
   Tv,
@@ -36,7 +38,52 @@ const HomePage = () => {
   const [searchQuery, setSearchQuery] = useState(''); /* Giá trị của ô tìm kiếm */
   const [showNotifications, setShowNotifications] = useState(false); /* Trạng thái hiển thị menu thông báo */
   const [showProfileMenu, setShowProfileMenu] = useState(false); /* Trạng thái hiển thị menu profile */
+  const [devices, setDevices] = useState([]); /* Danh sách thiết bị đăng nhập */
+  const [isLoadingDevices, setIsLoadingDevices] = useState(false);
   const heroVideoRef = useRef(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (showDeviceModal) {
+      setIsLoadingDevices(true);
+      const fetchDevices = async () => {
+        const uid = localStorage.getItem('vibio_uid');
+        if (!uid) {
+          setIsLoadingDevices(false);
+          return;
+        }
+        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+        try {
+          const response = await fetch(`${API_URL}/api/devices/${uid}`);
+          const devs = await response.json();
+          setDevices(devs);
+        } catch (err) {
+          console.error("Error fetching devices from MySQL:", err);
+        } finally {
+          setIsLoadingDevices(false);
+        }
+      };
+      fetchDevices();
+    }
+  }, [showDeviceModal]);
+
+  const handleLogoutDevice = async (deviceId) => {
+    const uid = localStorage.getItem('vibio_uid');
+    if (!uid) return;
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+    try {
+      await fetch(`${API_URL}/api/devices/${uid}/${deviceId}`, { method: 'DELETE' });
+      setDevices(prev => prev.filter(d => d.deviceId !== deviceId));
+      if (deviceId === localStorage.getItem('vibio_device_id')) {
+        localStorage.removeItem('vibio_authenticated');
+        localStorage.removeItem('vibio_user');
+        localStorage.removeItem('vibio_uid');
+        navigate('/login');
+      }
+    } catch (err) {
+      console.error("Error logging out device:", err);
+    }
+  };
 
   /* Auto-unmute video khi user tương tác lần đầu */
   useEffect(() => {
@@ -255,10 +302,10 @@ const HomePage = () => {
               <Play size={24} fill="currentColor" />
               <span>Xem ngay</span>
             </Link>
-            <button className="btn-secondary">
+            <Link to="/watch/1#details" className="btn-secondary" style={{textDecoration:'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'}}>
               <Info size={24} />
               <span>Chi tiết</span>
-            </button>
+            </Link>
           </div>
         </div>
 
@@ -339,35 +386,40 @@ const HomePage = () => {
             <h2 className="vibio-modal-title">Thiết bị của bạn</h2>
             <p>Quản lý các thiết bị đang đăng nhập tài khoản VIBIO của bạn.</p>
             <div className="device-list">
-              <div className="device-item">
-                <div className="device-info">
-                  <Monitor size={24} className="device-icon" />
-                  <div className="device-details">
-                    <h4>Chrome - Windows</h4>
-                    <p>Đang sử dụng hiện tại</p>
+              {devices.length > 0 ? devices.map((device) => {
+                const isCurrent = device.deviceId === localStorage.getItem('vibio_device_id');
+                let IconComponent = Monitor;
+                if (device.type === 'Mobile') IconComponent = Smartphone;
+                if (device.type === 'Smart TV') IconComponent = Tv;
+                
+                let timeString = 'Hoạt động gần đây';
+                if (isCurrent) {
+                  timeString = 'Đang sử dụng hiện tại';
+                } else if (device.lastActive) {
+                  timeString = `Hoạt động ${new Date(device.lastActive).toLocaleString('vi-VN')}`;
+                }
+
+                return (
+                  <div className="device-item" key={device.deviceId}>
+                    <div className="device-info">
+                      <IconComponent size={24} className="device-icon" />
+                      <div className="device-details">
+                        <h4>{device.deviceName || 'Thiết bị không xác định'}</h4>
+                        <p>{timeString}</p>
+                      </div>
+                    </div>
+                    <button className="device-logout-btn" onClick={() => handleLogoutDevice(device.deviceId)}>
+                      {isCurrent ? 'Đăng xuất khỏi thiết bị này' : 'Đăng xuất'}
+                    </button>
                   </div>
-                </div>
-              </div>
-              <div className="device-item">
-                <div className="device-info">
-                  <Smartphone size={24} className="device-icon" />
-                  <div className="device-details">
-                    <h4>iPhone 14 Pro Max</h4>
-                    <p>Hoạt động 2 giờ trước</p>
-                  </div>
-                </div>
-                <button className="device-logout-btn">Đăng xuất</button>
-              </div>
-              <div className="device-item">
-                <div className="device-info">
-                  <Tv size={24} className="device-icon" />
-                  <div className="device-details">
-                    <h4>Samsung Smart TV</h4>
-                    <p>Hoạt động hôm qua</p>
-                  </div>
-                </div>
-                <button className="device-logout-btn">Đăng xuất</button>
-              </div>
+                );
+              }) : (
+                isLoadingDevices ? (
+                  <div style={{ color: '#aaa', padding: '20px 0', textAlign: 'center' }}>Đang tải danh sách thiết bị...</div>
+                ) : (
+                  <div style={{ color: '#aaa', padding: '20px 0', textAlign: 'center' }}>Chưa có thiết bị nào (Hãy thử đăng nhập lại)</div>
+                )
+              )}
             </div>
           </div>
         </div>

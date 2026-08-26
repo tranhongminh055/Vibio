@@ -361,8 +361,8 @@ app.delete('/api/devices/:userId/:deviceId', async (req, res) => {
   }
 });
 // ——— Start ———
-app.listen(PORT, async () => {
-  console.log(`\n  🎬 VIBIO Server running at http://localhost:${PORT}\n`)
+app.listen(PORT, '0.0.0.0', async () => {
+  console.log(`\n  🎬 VIBIO Server running at http://0.0.0.0:${PORT}\n`)
 
   // Initialize Database Connections gracefully – keep running even if one/both DBs are unavailable
   try {

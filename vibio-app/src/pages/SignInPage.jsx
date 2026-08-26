@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { signInWithEmailAndPassword } from 'firebase/auth'
-import { auth } from '../firebase'
+import { doc, setDoc } from 'firebase/firestore'
+import { auth, db } from '../firebase'
 import './LoginPage.css'
 
 /* ——— SVG Icon helpers ——— */
@@ -59,6 +60,35 @@ export default function SignInPage() {
     return errs
   }
 
+  const getDeviceInfo = () => {
+    const ua = navigator.userAgent;
+    let browser = "Unknown Browser";
+    if (ua.indexOf("Firefox") > -1) browser = "Firefox";
+    else if (ua.indexOf("SamsungBrowser") > -1) browser = "Samsung Internet";
+    else if (ua.indexOf("Opera") > -1 || ua.indexOf("OPR") > -1) browser = "Opera";
+    else if (ua.indexOf("Trident") > -1) browser = "Internet Explorer";
+    else if (ua.indexOf("Edge") > -1 || ua.indexOf("Edg") > -1) browser = "Edge";
+    else if (ua.indexOf("Chrome") > -1) browser = "Chrome";
+    else if (ua.indexOf("Safari") > -1) browser = "Safari";
+
+    let os = "Unknown OS";
+    if (ua.indexOf("Win") > -1) os = "Windows";
+    else if (ua.indexOf("Mac") > -1) os = "MacOS";
+    else if (ua.indexOf("Android") > -1) os = "Android";
+    else if (ua.indexOf("like Mac") > -1) os = "iOS";
+    else if (ua.indexOf("Linux") > -1) os = "Linux";
+
+    let type = "Desktop";
+    if (/Mobile|Android|iP(hone|od)|IEMobile|BlackBerry|Kindle|Silk-Accelerated|(hpw|web)OS|Opera M(obi|ini)/.test(ua)) {
+      type = "Mobile";
+    }
+    if (ua.indexOf("TV") > -1 || ua.indexOf("SMART-TV") > -1 || ua.indexOf("Tizen") > -1 || ua.indexOf("Web0S") > -1) {
+      type = "Smart TV";
+    }
+
+    return { browser, os, type };
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setPopupMessage('')
@@ -78,9 +108,38 @@ export default function SignInPage() {
     setIsLoading(true)
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password)
+
+      // Save device info
+      let deviceId = localStorage.getItem('vibio_device_id')
+      if (!deviceId) {
+        deviceId = Date.now().toString(36) + Math.random().toString(36).substring(2)
+        localStorage.setItem('vibio_device_id', deviceId)
+      }
+
+      const deviceInfo = getDeviceInfo()
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+      try {
+        await fetch(`${API_URL}/api/devices`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: userCredential.user.uid,
+            deviceId: deviceId,
+            deviceName: `${deviceInfo.browser} - ${deviceInfo.os}`,
+            browser: deviceInfo.browser,
+            os: deviceInfo.os,
+            type: deviceInfo.type,
+            lastActive: Date.now()
+          })
+        })
+      } catch (err) {
+        console.error('Failed to save device info to MySQL:', err)
+      }
+
       // Lưu trạng thái đăng nhập vào localStorage
       localStorage.setItem('vibio_authenticated', 'true')
       localStorage.setItem('vibio_user', userCredential.user.email)
+      localStorage.setItem('vibio_uid', userCredential.user.uid)
       navigate('/home')
     } catch (err) {
       console.error('Login Error:', err)
@@ -102,7 +161,7 @@ export default function SignInPage() {
     const unmute = () => {
       if (videoRef.current) {
         videoRef.current.muted = false
-        videoRef.current.play().catch(() => {})
+        videoRef.current.play().catch(() => { })
       }
       document.removeEventListener('click', unmute)
       document.removeEventListener('keydown', unmute)
