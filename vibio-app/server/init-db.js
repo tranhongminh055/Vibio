@@ -4,6 +4,21 @@ const { connectMySQL, connectSQLServer } = require('./db');
 
 async function initMySQL() {
   console.log('Initializing MySQL Database...');
+  
+  // First, create the database if it doesn't exist
+  const mysql = require('mysql2/promise');
+  require('dotenv').config();
+  const tempConn = await mysql.createConnection({
+    host: process.env.DB_HOST || '127.0.0.1',
+    port: process.env.DB_PORT || 3306,
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || 'Hieuthi22032005',
+    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined
+  });
+  await tempConn.query('CREATE DATABASE IF NOT EXISTS VIBIO');
+  console.log('✅ MySQL: "VIBIO" database ensured.');
+  await tempConn.end();
+
   const conn = await connectMySQL();
   if (!conn) return;
 
@@ -43,6 +58,22 @@ async function initMySQL() {
       )
     `);
     console.log('✅ MySQL: "movies" table created.');
+
+    // 4. Create Devices Table
+    await conn.query(`
+      CREATE TABLE IF NOT EXISTS devices (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id VARCHAR(255) NOT NULL,
+        device_id VARCHAR(255) NOT NULL,
+        device_name VARCHAR(255),
+        browser VARCHAR(100),
+        os VARCHAR(100),
+        type VARCHAR(100),
+        last_active BIGINT NOT NULL,
+        UNIQUE KEY user_device (user_id, device_id)
+      )
+    `);
+    console.log('✅ MySQL: "devices" table created.');
 
   } catch (err) {
     console.error('❌ MySQL Init Error:', err.message);

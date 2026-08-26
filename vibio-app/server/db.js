@@ -1,15 +1,18 @@
 const mysql = require('mysql2/promise');
 const sql = require('mssql');
 
+require('dotenv').config();
+
 // ==========================================
 // MySQL Connection
 // ==========================================
 const mysqlConfig = {
-  host: '127.0.0.1',
-  port: 3306,
-  user: 'root',
-  password: 'Hieuthi22032005', // Mật khẩu khớp với ảnh chụp của bạn
-  database: 'VIBIO'
+  host: process.env.DB_HOST || '127.0.0.1',
+  port: process.env.DB_PORT || 3306,
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || 'Hieuthi22032005',
+  database: process.env.DB_NAME || 'VIBIO',
+  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined
 };
 
 async function connectMySQL() {

@@ -106,7 +106,7 @@ app.post('/api/register', async (req, res) => {
     // Insert into MySQL
     if (global.mysqlConnection) {
       const [result] = await global.mysqlConnection.query(
-        'INSERT INTO users (username, password) VALUES (?, ?)', 
+        'INSERT INTO users (username, password) VALUES (?, ?)',
         [username, hashedPassword]
       );
       insertId = result.insertId;
@@ -163,10 +163,10 @@ app.post('/api/login', async (req, res) => {
         }
         // Unescape common escape sequences produced by naive clients
         raw = raw.replace(/\\n/g, '')
-                 .replace(/\\r/g, '')
-                 .replace(/\\t/g, '')
-                 .replace(/\\\"/g, '"')
-                 .replace(/\\\\/g, '\\');
+          .replace(/\\r/g, '')
+          .replace(/\\t/g, '')
+          .replace(/\\\"/g, '"')
+          .replace(/\\\\/g, '\\');
 
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
@@ -232,7 +232,7 @@ app.post('/api/login', async (req, res) => {
       // Fallback for manually inserted accounts with plain-text passwords
       if (password === user.password) {
         isMatch = true;
-        
+
         // Auto-upgrade: Hash the plain-text password and save it back to both DBs
         const salt = await bcrypt.genSalt(10);
         const newHash = await bcrypt.hash(password, salt);
@@ -265,7 +265,7 @@ app.post('/api/login', async (req, res) => {
         .query('INSERT INTO users (username, password) VALUES (@username, @password)');
     } else if (userFromSQLServer && !userFromMySQL && global.mysqlConnection) {
       await global.mysqlConnection.query(
-        'INSERT INTO users (username, password) VALUES (?, ?)', 
+        'INSERT INTO users (username, password) VALUES (?, ?)',
         [user.username, user.password]
       );
     }
@@ -299,11 +299,71 @@ app.get('/api/health', (_req, res) => {
 app.get('/', (_req, res) => {
   res.send(`<html><head><meta charset="utf-8"><title>VIBIO Backend</title></head><body style="font-family:system-ui,Segoe UI,Arial,sans-serif;padding:24px;"><h1>VIBIO Backend</h1><p>API is available under <a href="/api/health">/api/health</a>.</p><p>If you're developing locally, run the frontend dev server at <a href="http://localhost:5174">http://localhost:5174</a>.</p></body></html>`)
 })
+// Device API --------
+// 1. luu thong tin thiet bi
+app.post('/api/devices', async (req, res) => {
+  const { userId, deviceId, deviceName, browser, os, type, lastActive } = req.body;
+  if (!userId || !deviceId) return res.status(400).json({ error: 'Missing parameters' });
 
+  try {
+    if (global.mysqlConnection) {
+      await global.mysqlConnection.query(`
+          INSERT INTO devices (user_id, device_id, device_name, browser, os, type, last_active)
+          VALUE (?, ?, ?, ?, ?, ?, ?)
+          ON DUPLICATE KEY UPDATE
+          
+          device_name=VALUES(device_name),
+          browser=VALUES(browser),
+          os=VALUES(os),
+            type=VALUES(type),
+          last_active=VALUES(last_active)
+          `, [userId, deviceId, deviceName, browser, os, type, lastActive]);
+    }
+    res.json({ message: 'Device saved' });
+  } catch (err) {
+    console.error('aved device error:', err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// 2. lay danh sach thiet bi
+app.get('/api/devices/:userId', async (req, res) => {
+  try {
+    if (global.mysqlConnection) {
+      const [rows] = await global.mysqlConnection.query('SELECT * FROM devices WHERE user_id = ? ORDER BY last_active DESC', [req.params.userId]);
+      // doi ten snake_case thanh camelCase
+      const devices = rows.map(r => ({
+        deviceId: r.device_id,
+        deviceName: r.device_name,
+        browser: r.browser,
+        os: r.os,
+        type: r.type,
+        lastActive: r.last_active
+      }));
+      return res.json(devices);
+    }
+    res.json([]);
+  } catch (err) {
+    console.error('get devices error:', err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+// 3. xoa thiet bi
+app.delete('/api/devices/:userId/:deviceId', async (req, res) => {
+  try {
+    if (global.mysqlConnection) {
+      await global.mysqlConnection.query(`DELETE FROM devices WHERE user_id = ? AND device_id = ?`, [req.params.userId, req.params.deviceId]);
+    }
+    res.json({ message: `Device removed` });
+  } catch (err) {
+    console.error('Delete device error:', err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
 // ——— Start ———
 app.listen(PORT, async () => {
   console.log(`\n  🎬 VIBIO Server running at http://localhost:${PORT}\n`)
-  
+
   // Initialize Database Connections gracefully – keep running even if one/both DBs are unavailable
   try {
     global.mysqlConnection = await connectMySQL();
