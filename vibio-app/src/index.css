@@ -181,7 +181,7 @@ input {
 }
 
 .vip-plan-card.popular::before {
-  content: 'PH? BI?N NH?T';
+  content: 'PHO BIEN NHAT';
   position: absolute;
   top: 15px;
   right: -35px;
