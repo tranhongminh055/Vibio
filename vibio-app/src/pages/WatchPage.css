@@ -101,7 +101,7 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   /* Tỷ lệ 16:9 */
-  max-height: 90vh;
+  max-height: clamp(420px, 78vh, 760px);
   overflow: hidden;
   position: relative;
   background: #000;
@@ -156,17 +156,6 @@
 
 .watch-movie-details {
   min-width: 0;
-}
-
-@media (max-width: 980px) {
-  .watch-movie-info {
-    grid-template-columns: 1fr;
-  }
-
-  .watch-poster {
-    max-width: 100%;
-    margin: 0 auto 2rem;
-  }
 }
 
 /* Tên phim */

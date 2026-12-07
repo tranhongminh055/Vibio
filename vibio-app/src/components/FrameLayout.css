@@ -1,0 +1,43 @@
+/* ============================================================
+   FrameLayout.css — Desktop-proportioned frame for mobile & narrow screens
+   ============================================================ */
+
+.vibio-frame-shell {
+  width: 100%;
+  min-height: 100vh;
+  background: #050507;
+  overflow-x: clip;
+}
+
+.vibio-frame-canvas {
+  width: 100%;
+  min-width: 1200px;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* Fallback scaling when browser/webview viewport is narrower than 1180px */
+.vibio-frame-shell--scaled {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+.vibio-frame-canvas--scaled {
+  width: 1280px;
+  min-width: 1280px;
+  zoom: var(--frame-scale, 1);
+}
+
+.vibio-frame-canvas--scaled .navbar,
+.vibio-frame-canvas--scaled .lp-navbar {
+  width: 1280px;
+  left: 0;
+  right: auto;
+}
+
+.vibio-frame-canvas--scaled .vibio-modal-overlay {
+  width: 1280px;
+  left: 0;
+  right: auto;
+}
+
