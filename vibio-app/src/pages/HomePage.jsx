@@ -1,14 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { db } from '../firebase';
-import { collection, query, getDocs, deleteDoc, doc } from 'firebase/firestore';
+import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Home,
   Tv,
   Box,
   Clock,
   Search,
-  MonitorSmartphone,
   Bell,
   Play,
   Info,
@@ -16,74 +13,165 @@ import {
   Volume2,
   VolumeX,
   Star,
-  User,
-  Settings,
-  LogOut,
   X,
   Check,
-  Monitor,
-  Smartphone,
-  Laptop
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
+import { CURATED_MOVIES, fetchPhimApiCatalog } from '../data/movieCatalog';
 import './HomePage.css';
+
+const HOME_ROW_CONFIGS = [
+  {
+    key: 'latest',
+    title: 'Mới Cập Nhật Hôm Nay',
+    seeAll: '/tv-shows',
+    url: 'https://phimapi.com/danh-sach/phim-moi-cap-nhat?page=1',
+    limit: 20
+  },
+  {
+    key: 'movies',
+    title: 'Phim Điện Ảnh Tuyển Chọn',
+    seeAll: '/movies',
+    url: 'https://phimapi.com/v1/api/danh-sach/phim-le?limit=20',
+    limit: 20
+  },
+  {
+    key: 'series',
+    title: 'Phim Bộ Đang Hot',
+    seeAll: '/series',
+    url: 'https://phimapi.com/v1/api/danh-sach/phim-bo?limit=20',
+    limit: 20
+  },
+  {
+    key: 'anime',
+    title: 'Anime & Hoạt Hình',
+    seeAll: '/kids',
+    url: 'https://phimapi.com/v1/api/danh-sach/hoat-hinh?limit=20',
+    limit: 20
+  },
+  {
+    key: 'vietnam',
+    title: 'Phim Việt & Galaxy Play',
+    seeAll: '/galaxy',
+    url: 'https://phimapi.com/v1/api/quoc-gia/viet-nam?limit=20',
+    limit: 20
+  },
+  {
+    key: 'horror',
+    title: 'Kinh Dị & Giật Gân',
+    seeAll: '/hbo',
+    url: 'https://phimapi.com/v1/api/the-loai/kinh-di?limit=20',
+    limit: 20
+  }
+];
 
 const HomePage = () => {
   const [isMuted, setIsMuted] = useState(true);
   const [showVipModal, setShowVipModal] = useState(false);
   const [showPromoModal, setShowPromoModal] = useState(false);
-  const [showDeviceModal, setShowDeviceModal] = useState(false);
   const [promoCode, setPromoCode] = useState('');
-  const [scrolled, setScrolled] = useState(false); /* Trạng thái cuộn để thay đổi kiểu dáng navbar */
-  const [showSearch, setShowSearch] = useState(false); /* Trạng thái hiển thị ô tìm kiếm */
-  const [searchQuery, setSearchQuery] = useState(''); /* Giá trị của ô tìm kiếm */
-  const [showNotifications, setShowNotifications] = useState(false); /* Trạng thái hiển thị menu thông báo */
-  const [showProfileMenu, setShowProfileMenu] = useState(false); /* Trạng thái hiển thị menu profile */
-  const [devices, setDevices] = useState([]); /* Danh sách thiết bị đăng nhập */
-  const [isLoadingDevices, setIsLoadingDevices] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [rowsData, setRowsData] = useState({});
+  const [rowsLoading, setRowsLoading] = useState(true);
   const heroVideoRef = useRef(null);
-  const navigate = useNavigate();
+  const trackRefs = useRef({});
 
-  useEffect(() => {
-    if (showDeviceModal) {
-      setIsLoadingDevices(true);
-      const fetchDevices = async () => {
-        const uid = localStorage.getItem('vibio_uid');
-        if (!uid) {
-          setIsLoadingDevices(false);
-          return;
-        }
-        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-        try {
-          const response = await fetch(`${API_URL}/api/devices/${uid}`);
-          const devs = await response.json();
-          setDevices(devs);
-        } catch (err) {
-          console.error("Error fetching devices from MySQL:", err);
-        } finally {
-          setIsLoadingDevices(false);
-        }
-      };
-      fetchDevices();
-    }
-  }, [showDeviceModal]);
-
-  const handleLogoutDevice = async (deviceId) => {
-    const uid = localStorage.getItem('vibio_uid');
-    if (!uid) return;
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-    try {
-      await fetch(`${API_URL}/api/devices/${uid}/${deviceId}`, { method: 'DELETE' });
-      setDevices(prev => prev.filter(d => d.deviceId !== deviceId));
-      if (deviceId === localStorage.getItem('vibio_device_id')) {
-        localStorage.removeItem('vibio_authenticated');
-        localStorage.removeItem('vibio_user');
-        localStorage.removeItem('vibio_uid');
-        navigate('/login');
-      }
-    } catch (err) {
-      console.error("Error logging out device:", err);
-    }
+  const scrollRow = (key, direction) => {
+    const el = trackRefs.current[key];
+    if (!el) return;
+    const offset = Math.max(el.clientWidth * 0.78, 420);
+    el.scrollBy({ left: direction * offset, behavior: 'smooth' });
   };
+
+  /* Tải nhiều danh sách phim cho trang chủ */
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    async function loadCatalog() {
+      setRowsLoading(true);
+      const entries = await Promise.all(
+        HOME_ROW_CONFIGS.map(async (cfg) => {
+          try {
+            const items = await fetchPhimApiCatalog(cfg.url, {
+              limit: cfg.limit,
+              signal: controller.signal
+            });
+            return [cfg.key, items];
+          } catch (err) {
+            if (err.name !== 'AbortError') {
+              console.error(`Lỗi tải mục ${cfg.key}:`, err);
+            }
+            return [cfg.key, []];
+          }
+        })
+      );
+
+      if (active) {
+        setRowsData(Object.fromEntries(entries));
+        setRowsLoading(false);
+      }
+    }
+
+    loadCatalog();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, []);
+
+  /* Tìm kiếm trực tiếp trên kho phim nội bộ + PhimAPI */
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    const lower = q.toLowerCase();
+    const localMatches = CURATED_MOVIES.filter((m) =>
+      m.title.toLowerCase().includes(lower) || m.subtitle.toLowerCase().includes(lower)
+    );
+    setSearchResults(localMatches);
+    setIsSearching(true);
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const apiMatches = await fetchPhimApiCatalog(
+          `https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(q)}&limit=10`,
+          { signal: controller.signal }
+        );
+        const merged = [...localMatches];
+        const seen = new Set(merged.map((m) => m.title.toLowerCase()));
+        for (const item of apiMatches) {
+          if (!seen.has(item.title.toLowerCase())) {
+            seen.add(item.title.toLowerCase());
+            merged.push(item);
+          }
+        }
+        setSearchResults(merged.slice(0, 12));
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          console.error('Lỗi tìm kiếm:', err);
+        }
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery]);
 
   /* Auto-unmute video khi user tương tác lần đầu */
   useEffect(() => {
@@ -107,20 +195,16 @@ const HomePage = () => {
     };
   }, []);
 
-  useEffect(() => { /* Lắng nghe sự kiện cuộn để thay đổi trạng thái scrolled */
-    const handleScroll = () => { /* Khi người dùng cuộn xuống hơn 50px, sẽ kích hoạt kiểu dáng scrolled cho navbar */
-      if (window.scrollY > 50) { /* kiem tra neu da cuon xuong hon 50pc */
-        setScrolled(true); /* kich hoat trang thai scrolled */
-      } else {
-        setScrolled(false); /* nguoc lai neu cuon xuong duoi 50 pixel thi tat trang thai scrolled */
-      }
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50);
     };
 
-    window.addEventListener('scroll', handleScroll); /* dang ky su kien cuon */
-    return () => window.removeEventListener('scroll', handleScroll); /* huy dang ky su kien khi component bi huy de tranh memory leak (ton bo nho, tran bo nho cho trang web) */
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const toggleMute = () => { /* ham chuyen doi trang thai am thanh khi nguoi dung bam nut mute/unmute */
+  const toggleMute = () => {
     if (heroVideoRef.current) {
       heroVideoRef.current.muted = !heroVideoRef.current.muted;
       setIsMuted(heroVideoRef.current.muted);
@@ -128,14 +212,14 @@ const HomePage = () => {
   };
 
   return (
-    <div className="home-container"> {/* toan bo trang home duoc bao ve boi the div nay, de de dang ap dung cac kieu dang va layout */}
+    <div className="home-container">
       {/* Navbar */}
-      <nav className={`navbar ${scrolled ? 'navbar-scrolled' : ''}`}> {/* neu scrolled la true thi them class navbar-scrolled de thay doi kieu dang cua navbar, neu false thi chi co class navbar mac dinh */}
-        <div className="navbar-main"> {/* phan chinh cua navbar chua logo, cac link chinh, va cac nut o ben phai */}
-          <div className="navbar-left"> {/* phan ben trai cua navbar chua logo va cac link chinh */}
-            <Link to="/home" className="logo"> {/* logo cua tranng web la mot link tro ve trang home */}
-              <span className="logo-text">VIBI<span className="logo-highlight">O</span></span> {/* logo duoc chia thanh 2 lop de tao hieu ung hightlight cho chu O */}
-            </Link> 
+      <nav className={`navbar ${scrolled ? 'navbar-scrolled' : ''}`}>
+        <div className="navbar-main">
+          <div className="navbar-left">
+            <Link to="/home" className="logo">
+              <span className="logo-text">VIBI<span className="logo-highlight">O</span></span>
+            </Link>
             <ul className="nav-links">
               <li className="active"><Link to="/home"><Home size={18} /> Trang chủ</Link></li>
               <li><Link to="/tv"><Tv size={18} /> Truyền hình</Link></li>
@@ -154,51 +238,59 @@ const HomePage = () => {
                   type="text"
                   className="search-input"
                   placeholder="Tìm kiếm phim, diễn viên..."
-                  /* gia tri sau khi o tim kiem thuc hien truy van tim kiem */
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   autoFocus
                 />
               )}
-              <button className="icon-button" onClick={() => setShowSearch(!showSearch)}>
+              <button
+                className="icon-button"
+                onClick={() => {
+                  setShowSearch(!showSearch);
+                  if (showSearch) setSearchQuery('');
+                }}
+              >
                 {showSearch ? <X size={20} /> : <Search size={20} />}
               </button>
-              {/* Search dropdown mockup */}
-              {showSearch && searchQuery && (
+
+              {showSearch && searchQuery.trim() && (
                 <div className="search-results-dropdown">
-                  <Link to="/watch/1" className="search-result-item">
-                    <img src="https://m.media-amazon.com/images/M/MV5BZmI1ZGRhNDYtOGVjZC00MmVhLThlZGEtYjliNTUzYjE3ZDIzXkEyXkFqcGdeQXVyMTUzMTg2ODkz._V1_FMjpg_UX1000_.jpg" className="search-result-img" alt="Resident Evil" />
-                    <div className="search-result-info">
-                      <h4>Resident Evil (2002)</h4>
-                      <p>Phim Hành Động • Zombie</p>
-                    </div>
-                  </Link>
-                  <Link to="/watch/sat-thu-john-wick" className="search-result-item">
-                    <img src="https://img.ophim.live/uploads/movies/sat-thu-john-wick-poster.jpg" className="search-result-img" alt="John Wick" />
-                    <div className="search-result-info">
-                      <h4>Sát Thủ John Wick</h4>
-                      <p>Phim Hành Động • Sát Thủ</p>
-                    </div>
-                  </Link>
-                  <Link to="/watch/cp-1" className="search-result-item">
-                    <img src="https://m.media-amazon.com/images/M/MV5BN2E2YmVmMjItNDRlNy00NzczLTgwMGEtYzA1MWNlODIzZWQ4XkEyXkFqcGdeQXVyMTUzMTg2ODkz._V1_FMjpg_UX1000_.jpg" className="search-result-img" alt="Cyberpunk" />
-                    <div className="search-result-info">
-                      <h4>Cyberpunk: Edgerunners</h4>
-                      <p>Phim Bộ • Anime</p>
-                    </div>
-                  </Link>
+                  {isSearching && searchResults.length === 0 && (
+                    <div className="search-status-msg">Đang tìm kiếm trên VIBIO...</div>
+                  )}
+                  {!isSearching && searchResults.length === 0 && (
+                    <div className="search-status-msg">Không tìm thấy phim phù hợp.</div>
+                  )}
+                  {searchResults.map((movie) => (
+                    <Link
+                      to={`/watch/${movie.id}`}
+                      className="search-result-item"
+                      key={`search-${movie.id}`}
+                      onClick={() => setShowSearch(false)}
+                    >
+                      <img
+                        src={movie.image}
+                        className="search-result-img"
+                        alt={movie.title}
+                        onError={(e) => {
+                          e.currentTarget.src = '/bg-posters.png';
+                        }}
+                      />
+                      <div className="search-result-info">
+                        <h4>{movie.title}</h4>
+                        <p>{movie.subtitle || 'Full HD'}</p>
+                      </div>
+                    </Link>
+                  ))}
                 </div>
               )}
             </div>
-
-            <button className="icon-button" onClick={() => setShowDeviceModal(true)}><MonitorSmartphone size={20} /></button>
 
             <div className="dropdown-container">
               <button
                 className="icon-button notification-btn"
                 onClick={() => {
                   setShowNotifications(!showNotifications);
-                  setShowProfileMenu(false);
                 }}
               >
                 <Bell size={20} />
@@ -210,36 +302,10 @@ const HomePage = () => {
                   <div className="dropdown-item">
                     <div className="notification-dot"></div>
                     <div className="notification-text">
-                      <p>Phim <strong>Resident Evil (2002)</strong> đang hot trên VIBIO!</p>
-                      <span>Vài giây trước</span>
+                      <p>Kho phim VIBIO vừa cập nhật hàng loạt phim mới!</p>
+                      <span>Vừa xong</span>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
-
-            <div className="dropdown-container">
-              <button
-                className="profile-btn"
-                onClick={() => {
-                  setShowProfileMenu(!showProfileMenu);
-                  setShowNotifications(false);
-                }}
-              >
-                <div className="profile-avatar">ON</div>
-              </button>
-              {showProfileMenu && (
-                <div className="dropdown-menu profile-menu">
-                  <Link to="/profile" className="dropdown-item">
-                    <User size={16} /> Tài khoản cá nhân
-                  </Link>
-                  <Link to="/settings" className="dropdown-item">
-                    <Settings size={16} /> Cài đặt
-                  </Link>
-                  <div className="dropdown-divider"></div>
-                  <Link to="/login" className="dropdown-item logout">
-                    <LogOut size={16} /> Đăng xuất
-                  </Link>
                 </div>
               )}
             </div>
@@ -298,11 +364,11 @@ const HomePage = () => {
           </div>
 
           <div className="hero-actions">
-            <Link to="/watch/1" className="btn-primary" style={{textDecoration:'none'}}>
+            <Link to="/watch/1" className="btn-primary" style={{ textDecoration: 'none' }}>
               <Play size={24} fill="currentColor" />
               <span>Xem ngay</span>
             </Link>
-            <Link to="/watch/1#details" className="btn-secondary" style={{textDecoration:'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'}}>
+            <Link to="/watch/1#details" className="btn-secondary" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
               <Info size={24} />
               <span>Chi tiết</span>
             </Link>
@@ -322,34 +388,115 @@ const HomePage = () => {
         </button>
       </div>
 
+      {/* Movie Catalog Rows */}
+      <main className="home-catalog">
+        {[
+          { key: 'curated', title: 'Độc Quyền & Bom Tấn VIBIO', seeAll: '/events', list: CURATED_MOVIES, isLoading: false },
+          ...HOME_ROW_CONFIGS.map((cfg) => ({
+            key: cfg.key,
+            title: cfg.title,
+            seeAll: cfg.seeAll,
+            list: rowsData[cfg.key] || [],
+            isLoading: rowsLoading && (rowsData[cfg.key] || []).length === 0
+          }))
+        ].map((row) => {
+          if (!row.isLoading && row.list.length === 0) return null;
+          return (
+            <section className="movie-row-section" key={row.key}>
+              <div className="movie-row-header">
+                <h2 className="movie-row-title">{row.title}</h2>
+                {row.seeAll && (
+                  <Link to={row.seeAll} className="movie-row-see-all">
+                    Xem tất cả <ChevronRight size={16} />
+                  </Link>
+                )}
+              </div>
+
+              <div className="movie-row-container">
+                <button
+                  type="button"
+                  className="row-scroll-btn row-scroll-btn--left"
+                  onClick={() => scrollRow(row.key, -1)}
+                  aria-label={`Cuộn trái ${row.title}`}
+                >
+                  <ChevronLeft size={24} />
+                </button>
+
+                <div
+                  className="movie-row-track"
+                  ref={(el) => {
+                    trackRefs.current[row.key] = el;
+                  }}
+                >
+                  {row.isLoading
+                    ? Array.from({ length: 8 }).map((_, idx) => (
+                        <div className="home-movie-card home-movie-card--skeleton" key={idx}>
+                          <div className="home-movie-poster" />
+                          <div className="skeleton-line" />
+                          <div className="skeleton-line skeleton-line--short" />
+                        </div>
+                      ))
+                    : row.list.map((movie) => (
+                        <Link to={`/watch/${movie.id}`} className="home-movie-card" key={`${row.key}-${movie.id}`}>
+                          <div className="home-movie-poster">
+                            <img
+                              src={movie.image}
+                              alt={movie.title}
+                              loading="lazy"
+                              onError={(e) => {
+                                e.currentTarget.src = '/bg-posters.png';
+                              }}
+                            />
+                            {movie.badge && <span className="home-movie-badge">{movie.badge}</span>}
+                            <div className="home-movie-overlay">
+                              <span className="home-movie-play">
+                                <Play size={20} fill="currentColor" />
+                              </span>
+                            </div>
+                          </div>
+                          <div className="home-movie-meta">
+                            <h3 title={movie.title}>{movie.title}</h3>
+                            <div className="home-movie-sub">
+                              <span className="home-movie-rating">
+                                <Star size={12} fill="#ffb400" color="#ffb400" /> {movie.rating}
+                              </span>
+                              {movie.subtitle && <span className="home-movie-tag">{movie.subtitle}</span>}
+                            </div>
+                          </div>
+                        </Link>
+                      ))}
+                </div>
+
+                <button
+                  type="button"
+                  className="row-scroll-btn row-scroll-btn--right"
+                  onClick={() => scrollRow(row.key, 1)}
+                  aria-label={`Cuộn phải ${row.title}`}
+                >
+                  <ChevronRight size={24} />
+                </button>
+              </div>
+            </section>
+          );
+        })}
+      </main>
+
       {/* --- MODALS --- */}
       {showVipModal && (
         <div className="vibio-modal-overlay" onClick={() => setShowVipModal(false)}>
           <div className="vibio-modal vip-modal" onClick={e => e.stopPropagation()}>
             <button className="vibio-modal-close" onClick={() => setShowVipModal(false)}><X size={20} /></button>
-            <h2 className="vibio-modal-title">Nâng cấp Đặc Quyền VIP</h2>
-            <p>Trải nghiệm xem phim không giới hạn với chất lượng 4K, âm thanh vòm và không quảng cáo.</p>
+            <h2 className="vibio-modal-title">Đặc Quyền Trải Nghiệm VIBIO</h2>
+            <p>Toàn bộ kho phim HD/4K, âm thanh vòm và chế độ không quảng cáo đang mở miễn phí cho bạn.</p>
             <div className="vip-plans">
-              <div className="vip-plan-card">
-                <div className="plan-name">Cơ Bản</div>
-                <div className="plan-price">49.000đ<span>/tháng</span></div>
+              <div className="vip-plan-card popular" style={{ gridColumn: '1 / -1' }}>
+                <div className="plan-name">Miễn Phí Toàn Bộ</div>
                 <ul className="plan-features">
-                  <li><Check size={16} color="#00d8ff"/> Chất lượng 1080p</li>
-                  <li><Check size={16} color="#00d8ff"/> Xem trên 1 thiết bị</li>
-                  <li><Check size={16} color="#00d8ff"/> Có quảng cáo</li>
+                  <li><Check size={16} color="#d4af37" /> Chất lượng sắc nét lên đến 4K HDR</li>
+                  <li><Check size={16} color="#d4af37" /> Xem mượt trên mọi thiết bị</li>
+                  <li><Check size={16} color="#d4af37" /> Kho phim Việt, phim bộ, anime cập nhật mỗi ngày</li>
                 </ul>
-                <button className="plan-btn" style={{background: 'rgba(255,255,255,0.1)', color: '#fff'}}>Chọn gói này</button>
-              </div>
-              <div className="vip-plan-card popular">
-                <div className="plan-name">Cao Cấp</div>
-                <div className="plan-price">99.000đ<span>/tháng</span></div>
-                <ul className="plan-features">
-                  <li><Check size={16} color="#d4af37"/> Chất lượng 4K HDR</li>
-                  <li><Check size={16} color="#d4af37"/> Xem trên 4 thiết bị</li>
-                  <li><Check size={16} color="#d4af37"/> Không quảng cáo</li>
-                  <li><Check size={16} color="#d4af37"/> Tải xuống xem offline</li>
-                </ul>
-                <button className="plan-btn">Đăng ký ngay</button>
+                <button className="plan-btn" onClick={() => setShowVipModal(false)}>Tiếp tục xem phim</button>
               </div>
             </div>
           </div>
@@ -361,12 +508,12 @@ const HomePage = () => {
           <div className="vibio-modal" onClick={e => e.stopPropagation()}>
             <button className="vibio-modal-close" onClick={() => setShowPromoModal(false)}><X size={20} /></button>
             <h2 className="vibio-modal-title">Nhập mã VIBIO</h2>
-            <p style={{marginBottom: '20px'}}>Nhập mã khuyến mãi hoặc thẻ quà tặng của bạn để nhận các ưu đãi hấp dẫn.</p>
+            <p style={{ marginBottom: '20px' }}>Nhập mã khuyến mãi hoặc mã sự kiện của bạn.</p>
             <div className="promo-input-wrapper">
-              <input 
-                type="text" 
-                className="promo-input" 
-                placeholder="VÍ DỤ: VIBIO2024VIP" 
+              <input
+                type="text"
+                className="promo-input"
+                placeholder="VÍ DỤ: VIBIO2026"
                 value={promoCode}
                 onChange={e => setPromoCode(e.target.value)}
               />
@@ -374,52 +521,6 @@ const HomePage = () => {
                 alert('Mã không hợp lệ hoặc đã hết hạn!');
                 setPromoCode('');
               }}>Xác nhận mã</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showDeviceModal && (
-        <div className="vibio-modal-overlay" onClick={() => setShowDeviceModal(false)}>
-          <div className="vibio-modal" onClick={e => e.stopPropagation()}>
-            <button className="vibio-modal-close" onClick={() => setShowDeviceModal(false)}><X size={20} /></button>
-            <h2 className="vibio-modal-title">Thiết bị của bạn</h2>
-            <p>Quản lý các thiết bị đang đăng nhập tài khoản VIBIO của bạn.</p>
-            <div className="device-list">
-              {devices.length > 0 ? devices.map((device) => {
-                const isCurrent = device.deviceId === localStorage.getItem('vibio_device_id');
-                let IconComponent = Monitor;
-                if (device.type === 'Mobile') IconComponent = Smartphone;
-                if (device.type === 'Smart TV') IconComponent = Tv;
-                
-                let timeString = 'Hoạt động gần đây';
-                if (isCurrent) {
-                  timeString = 'Đang sử dụng hiện tại';
-                } else if (device.lastActive) {
-                  timeString = `Hoạt động ${new Date(device.lastActive).toLocaleString('vi-VN')}`;
-                }
-
-                return (
-                  <div className="device-item" key={device.deviceId}>
-                    <div className="device-info">
-                      <IconComponent size={24} className="device-icon" />
-                      <div className="device-details">
-                        <h4>{device.deviceName || 'Thiết bị không xác định'}</h4>
-                        <p>{timeString}</p>
-                      </div>
-                    </div>
-                    <button className="device-logout-btn" onClick={() => handleLogoutDevice(device.deviceId)}>
-                      {isCurrent ? 'Đăng xuất khỏi thiết bị này' : 'Đăng xuất'}
-                    </button>
-                  </div>
-                );
-              }) : (
-                isLoadingDevices ? (
-                  <div style={{ color: '#aaa', padding: '20px 0', textAlign: 'center' }}>Đang tải danh sách thiết bị...</div>
-                ) : (
-                  <div style={{ color: '#aaa', padding: '20px 0', textAlign: 'center' }}>Chưa có thiết bị nào (Hãy thử đăng nhập lại)</div>
-                )
-              )}
             </div>
           </div>
         </div>
