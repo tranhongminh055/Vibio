@@ -100,7 +100,17 @@ export const CURATED_MOVIES = [
     subtitle: 'Kinh Dị • Sinh Tồn',
     image: 'https://image.tmdb.org/t/p/original/7uRbWOXxpWDMtnsd2PF3clu65jc.jpg',
     rating: '8.2',
-    badge: 'Mới',
+    badge: 'HD',
+    isNew: false
+  },
+  {
+    id: 'vn-vung-dat-quy-du-2026',
+    title: 'Resident Evil (2026)',
+    rawTitle: 'Vùng Đất Quỷ Dữ (Resident Evil)',
+    subtitle: 'Kinh Dị • Hành Động',
+    image: 'https://phimimg.com/uploads/movies/20261102/vung-dat-quy-du-2026-poster.webp',
+    rating: '8.9',
+    badge: 'Mới 2026',
     isNew: true
   },
   {
@@ -141,18 +151,157 @@ export const CURATED_MOVIES = [
   },
   {
     id: 'cp-1',
-    title: 'Cyberpunk: Edgerunners (2022)',
-    subtitle: 'Anime • Sci-Fi',
-    image: 'https://m.media-amazon.com/images/M/MV5BN2E2YmVmMjItNDRlNy00NzczLTgwMGEtYzA1MWNlODIzZWQ4XkEyXkFqcGdeQXVyMTUzMTg2ODkz._V1_FMjpg_UX1000_.jpg',
+    title: 'Cyberpunk: Edgerunners - Phần 1 (2022)',
+    subtitle: 'Anime • Sci-Fi • 10 Tập',
+    image: 'https://phimimg.com/uploads/movies/20261021/cyberpunk-edgerunners-phan-1-poster.webp',
     rating: '9.4',
-    badge: '10 Tập',
+    badge: 'Phần 1 • 10 Tập',
+    isNew: false
+  },
+  {
+    id: 'cp2-1',
+    title: 'Cyberpunk: Edgerunners - Phần 2 (2026)',
+    subtitle: 'Anime • Sci-Fi • 10 Tập',
+    image: 'https://phimimg.com/uploads/movies/20261021/cyberpunk-edgerunners-phan-2-poster.webp',
+    rating: '9.5',
+    badge: 'Phần 2 • 10 Tập',
     isNew: true
+  },
+  {
+    id: 'vn-bat-kha-chien-bai-phan-1',
+    title: 'Invincible: Bất Khả Chiến Bại - Phần 1 (2021)',
+    rawTitle: 'Bất Khả Chiến Bại (Phần 1)',
+    subtitle: 'Hoạt Hình • Siêu Anh Hùng • 8 Tập',
+    image: 'https://phimimg.com/upload/vod/20260322-1/80bd0f16deb492616f9fe360285a8f77.jpg',
+    rating: '9.4',
+    badge: 'Phần 1 • 8 Tập',
+    isNew: false
+  },
+  {
+    id: 'vn-bat-kha-chien-bai-phan-2',
+    title: 'Invincible: Bất Khả Chiến Bại - Phần 2 (2023)',
+    rawTitle: 'Bất Khả Chiến Bại (Phần 2)',
+    subtitle: 'Hoạt Hình • Siêu Anh Hùng • 8 Tập',
+    image: 'https://phimimg.com/upload/vod/20260322-1/8985dfaeb574059c9bb7bcdb5f40acd3.jpg',
+    rating: '9.3',
+    badge: 'Phần 2 • 8 Tập',
+    isNew: false
+  },
+  {
+    id: 'vn-bat-kha-chien-bai-phan-3',
+    title: 'Invincible: Bất Khả Chiến Bại - Phần 3 (2025)',
+    rawTitle: 'Bất Khả Chiến Bại (Phần 3)',
+    subtitle: 'Hoạt Hình • Siêu Anh Hùng • 8 Tập',
+    image: 'https://phimimg.com/upload/vod/20260322-1/9e26425c4f1adf4d1704755ae0c267f6.jpg',
+    rating: '9.5',
+    badge: 'Phần 3 • 8 Tập',
+    isNew: false
+  },
+  {
+    id: 'vn-bat-kha-chien-bai-phan-4',
+    title: 'Invincible: Bất Khả Chiến Bại - Phần 4 (2026)',
+    rawTitle: 'Bất Khả Chiến Bại (Phần 4)',
+    subtitle: 'Hoạt Hình • Siêu Anh Hùng • 8 Tập',
+    image: 'https://phimimg.com/upload/vod/20260322-1/070b9d4fa73fa1fc799a0bcdfede7f4d.jpg',
+    rating: '9.6',
+    badge: 'Mới 2026',
+    isNew: true
+  },
+  {
+    id: 'vn-sieu-dao-chich-kaito-kid',
+    title: 'Siêu Đạo Chích Kaito Kid (2010)',
+    rawTitle: 'Siêu Đạo Chích Kaito Kid',
+    subtitle: 'Anime • Trinh Thám • 12 Tập',
+    image: 'https://phimimg.com/upload/vod/20250820-1/76fec321d58cd1b13093f57f5c232676.jpg',
+    rating: '9.3',
+    badge: 'Full 12 Tập',
+    isNew: false
+  },
+  {
+    id: 'vn-ao-thuat-gia-kaito-1412',
+    title: 'Ảo Thuật Gia Kaito 1412 (2014)',
+    rawTitle: 'Ảo Thuật Gia Kaito 1412',
+    subtitle: 'Anime • Trinh Thám • 24 Tập',
+    image: 'https://phimimg.com/upload/vod/20250820-1/c23e000d36add943b8d7b59b17160665.jpg',
+    rating: '9.4',
+    badge: 'Full 24 Tập',
+    isNew: true
+  },
+  {
+    id: 'vn-dao-kiem-than-vuc-phan-1',
+    title: 'Sword Art Online - Phần 1 (2012)',
+    rawTitle: 'Đao Kiếm Thần Vực (Phần 1)',
+    subtitle: 'Anime • Hành Động • 25 Tập',
+    image: 'https://phimimg.com/upload/vod/20250316-1/dc71c8a99074fd5ad2818640d7196ecd.jpg',
+    rating: '9.5',
+    badge: 'Phần 1 • 25 Tập',
+    isNew: false
+  },
+  {
+    id: 'vn-dao-kiem-than-vuc-phan-2',
+    title: 'Sword Art Online - Phần 2 (2014)',
+    rawTitle: 'Đao Kiếm Thần Vực (Phần 2)',
+    subtitle: 'Anime • Hành Động • 24 Tập',
+    image: 'https://phimimg.com/upload/vod/20250316-1/837349c8d0d02b2f8bf32d447d1d2588.jpg',
+    rating: '9.2',
+    badge: 'Phần 2 • 24 Tập',
+    isNew: false
+  },
+  {
+    id: 'vn-dao-kiem-than-vuc-phan-3',
+    title: 'Sword Art Online - Phần 3 (2018)',
+    rawTitle: 'Đao Kiếm Thần Vực (Phần 3)',
+    subtitle: 'Anime • Alicization • 47 Tập',
+    image: 'https://phimimg.com/upload/vod/20250316-1/b81152bf7a72a80bd458007a599f1d95.jpg',
+    rating: '9.4',
+    badge: 'Phần 3 • 47 Tập',
+    isNew: true
+  },
+  {
+    id: 'vn-dao-kiem-than-vuc-extra-edition',
+    title: 'Sword Art Online: Extra Edition (2013)',
+    rawTitle: 'Đao Kiếm Thần Vực: Extra Edition',
+    subtitle: 'Anime • Đặc Biệt',
+    image: 'https://phimimg.com/upload/vod/20231109-1/73d4eed1f17e91db443f9ed4e4aacb5c.jpg',
+    rating: '8.7',
+    badge: 'Extra',
+    isNew: false
+  },
+  {
+    id: 'vn-dao-kiem-than-vuc-ranh-gioi-hu-ao-ngoai-truyen-2',
+    title: 'Sword Art Online: Ordinal Scale (2017)',
+    rawTitle: 'Đao Kiếm Thần Vực: Ranh Giới Hư Ảo (Ngoại Truyện 2)',
+    subtitle: 'Anime • Movie',
+    image: 'https://phimimg.com/upload/vod/20231107-1/85a9b91a445bad3542ddb11213616a31.jpg',
+    rating: '9.1',
+    badge: 'Movie',
+    isNew: false
+  },
+  {
+    id: 'vn-aria-in-the-starless-night-2021',
+    title: 'SAO Progressive: Đêm Vắng Sao (2021)',
+    rawTitle: 'Sword Art Online: Progressive - Khúc Độc Tấu Trong Đêm Vắng Sao',
+    subtitle: 'Anime • Progressive',
+    image: 'https://phimimg.com/uploads/movies/20261215/aria-in-the-starless-night-2021-poster.webp',
+    rating: '9.2',
+    badge: 'Movie',
+    isNew: false
+  },
+  {
+    id: 'vn-sword-art-online-progressive-khuc-scherzo-duoi-hoang-hon-am-dam',
+    title: 'SAO Progressive: Hoàng Hôn Ảm Đạm (2022)',
+    rawTitle: 'Sword Art Online: Progressive - Khúc Scherzo Dưới Hoàng Hôn Ảm Đạm',
+    subtitle: 'Anime • Progressive',
+    image: 'https://phimimg.com/upload/vod/20231018-1/1fdd8849d7906a7aca3bf90e64c9df43.jpg',
+    rating: '9.1',
+    badge: 'Movie',
+    isNew: false
   },
   {
     id: 'wwz',
     title: 'World War Z (2013)',
     subtitle: 'Đại Dịch • Hành Động',
-    image: 'https://image.tmdb.org/t/p/w500/1SWBSYjsnyEeNRf8bZ3R3lT4lF2.jpg',
+    image: 'https://phimimg.com/upload/vod/20230910-1/c22f13113f394fdf5d1900acdfc9766a.jpg',
     rating: '8.6',
     badge: 'Full HD',
     isNew: false
@@ -161,7 +310,7 @@ export const CURATED_MOVIES = [
     id: 'ttb',
     title: 'Train to Busan (2016)',
     subtitle: 'Hàn Quốc • Sinh Tồn',
-    image: 'https://image.tmdb.org/t/p/w500/3H1HGyQvJ6B6u9P8fJ2M0j9y9eA.jpg',
+    image: 'https://phimimg.com/upload/vod/20230930-1/ce7f187328a4da4b11aa28e628496b4a.jpg',
     rating: '9.2',
     badge: 'Kinh điển',
     isNew: false

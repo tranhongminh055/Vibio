@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Star, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Play, Star, Search, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import {
   CURATED_MOVIES,
   CONAN_CURATED,
@@ -34,7 +34,26 @@ function getCategoryEndpoint(title, page) {
 
 function getCuratedForCategory(title) {
   if (title === 'Phim Bộ') {
-    return CURATED_MOVIES.filter((m) => ['cp-1', '1', '2', '3', '4', '5', '6', '7'].includes(m.id));
+    return CURATED_MOVIES.filter((m) =>
+      [
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
+        '7',
+        'vn-vung-dat-quy-du-2026',
+        'wwz',
+        'ttb',
+        'cp-1',
+        'cp2-1',
+        'vn-bat-kha-chien-bai-phan-1',
+        'vn-bat-kha-chien-bai-phan-2',
+        'vn-bat-kha-chien-bai-phan-3',
+        'vn-bat-kha-chien-bai-phan-4'
+      ].includes(m.id)
+    );
   }
   if (title === 'Phim Điện Ảnh') {
     return [
@@ -46,7 +65,21 @@ function getCuratedForCategory(title) {
     return CURATED_MOVIES.filter((m) => m.id.toString().includes('john-wick') || ['1', '2', '7'].includes(m.id));
   }
   if (title === 'Thiếu nhi') {
-    return CONAN_CURATED;
+    const kidsFeaturedIds = [
+      'vn-sieu-dao-chich-kaito-kid',
+      'vn-ao-thuat-gia-kaito-1412',
+      'vn-dao-kiem-than-vuc-phan-1',
+      'vn-dao-kiem-than-vuc-phan-2',
+      'vn-dao-kiem-than-vuc-phan-3',
+      'vn-dao-kiem-than-vuc-extra-edition',
+      'vn-dao-kiem-than-vuc-ranh-gioi-hu-ao-ngoai-truyen-2',
+      'vn-aria-in-the-starless-night-2021',
+      'vn-sword-art-online-progressive-khuc-scherzo-duoi-hoang-hon-am-dam'
+    ];
+    return [
+      ...CURATED_MOVIES.filter((m) => kidsFeaturedIds.includes(m.id)),
+      ...CONAN_CURATED
+    ];
   }
   return [];
 }
@@ -58,6 +91,8 @@ const CategoryPage = ({ title }) => {
   const [filterText, setFilterText] = useState('');
   const [dynamicMovies, setDynamicMovies] = useState([]);
   const [loadingDynamic, setLoadingDynamic] = useState(false);
+  const [searchMovies, setSearchMovies] = useState([]);
+  const [loadingSearch, setLoadingSearch] = useState(false);
 
   useEffect(() => {
     setPage(1);
@@ -85,6 +120,37 @@ const CategoryPage = ({ title }) => {
 
     return () => controller.abort();
   }, [title, page]);
+
+  useEffect(() => {
+    const q = filterText.trim();
+    if (!q || title === 'TV Show') {
+      setSearchMovies([]);
+      setLoadingSearch(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoadingSearch(true);
+    const timer = setTimeout(() => {
+      fetchPhimApiCatalog(
+        `https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(q)}&limit=30`,
+        { signal: controller.signal }
+      )
+        .then((items) => setSearchMovies(items))
+        .catch((err) => {
+          if (err.name !== 'AbortError') {
+            console.error('Error searching movies:', err);
+            setSearchMovies([]);
+          }
+        })
+        .finally(() => setLoadingSearch(false));
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [filterText, title]);
 
   /* Auto-unmute video nền khi user tương tác */
   useEffect(() => {
@@ -122,11 +188,15 @@ const CategoryPage = ({ title }) => {
     });
   } else {
     const curated = page === 1 ? getCuratedForCategory(title) : [];
-    const seen = new Set(curated.map((m) => m.title.toLowerCase()));
+    const seenIds = new Set(curated.map((m) => String(m.id)));
+    const seenTitles = new Set(curated.map((m) => (m.rawTitle || m.title).toLowerCase()));
     const combined = [...curated];
     for (const item of dynamicMovies) {
-      if (!seen.has(item.title.toLowerCase())) {
-        seen.add(item.title.toLowerCase());
+      const itemId = String(item.id);
+      const itemTitle = (item.rawTitle || item.title).toLowerCase();
+      if (!seenIds.has(itemId) && !seenTitles.has(itemTitle)) {
+        seenIds.add(itemId);
+        seenTitles.add(itemTitle);
         combined.push(item);
       }
     }
@@ -134,9 +204,34 @@ const CategoryPage = ({ title }) => {
   }
 
   const normalizedFilter = filterText.trim().toLowerCase();
-  const visibleMovies = normalizedFilter
-    ? movies.filter((m) => m.title.toLowerCase().includes(normalizedFilter))
-    : movies;
+  let visibleMovies = movies;
+  if (normalizedFilter) {
+    const categoryCurated = title === 'TV Show' ? movies : getCuratedForCategory(title);
+    const allPool = [...categoryCurated, ...CURATED_MOVIES, ...dynamicMovies, ...searchMovies];
+    const filteredIds = new Set();
+    const filteredTitles = new Set();
+    visibleMovies = [];
+
+    for (const m of allPool) {
+      const mTitle = (m.title || '').toLowerCase();
+      const mRaw = (m.rawTitle || '').toLowerCase();
+      const mSub = (m.subtitle || '').toLowerCase();
+      const matches =
+        mTitle.includes(normalizedFilter) ||
+        mRaw.includes(normalizedFilter) ||
+        mSub.includes(normalizedFilter) ||
+        searchMovies.some((sm) => String(sm.id) === String(m.id));
+      if (!matches) continue;
+
+      const mId = String(m.id);
+      const keyTitle = (m.rawTitle || m.title || '').toLowerCase();
+      if (!filteredIds.has(mId) && !filteredTitles.has(keyTitle)) {
+        filteredIds.add(mId);
+        filteredTitles.add(keyTitle);
+        visibleMovies.push(m);
+      }
+    }
+  }
 
   return (
     <div className="home-container" style={{ padding: '100px 3rem 5rem 3rem', minHeight: '100vh', background: 'transparent', position: 'relative', zIndex: 1 }}>
@@ -171,7 +266,9 @@ const CategoryPage = ({ title }) => {
         <div style={{ marginBottom: '1.75rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1rem' }}>
           <h1 style={{ fontSize: '2.3rem', fontWeight: '800' }}>{title}</h1>
           <span style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.6)', background: 'rgba(255,255,255,0.08)', padding: '4px 12px', borderRadius: '999px' }}>
-            {visibleMovies.length} phim • Trang {page}
+            {normalizedFilter
+              ? `${visibleMovies.length} kết quả cho "${filterText.trim()}"`
+              : `${visibleMovies.length} phim • Trang ${page}`}
           </span>
           <div style={{ flex: 1 }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: '999px', padding: '6px 14px' }}>
@@ -183,6 +280,16 @@ const CategoryPage = ({ title }) => {
               placeholder="Lọc nhanh phim..."
               style={{ background: 'transparent', color: '#fff', fontSize: '0.9rem', width: '180px' }}
             />
+            {filterText && (
+              <button
+                type="button"
+                onClick={() => setFilterText('')}
+                aria-label="Xóa từ khóa lọc"
+                style={{ background: 'transparent', color: 'rgba(255,255,255,0.65)', display: 'flex', alignItems: 'center' }}
+              >
+                <X size={15} />
+              </button>
+            )}
           </div>
         </div>
 
@@ -191,7 +298,7 @@ const CategoryPage = ({ title }) => {
           gridTemplateColumns: 'repeat(auto-fill, minmax(195px, 1fr))',
           gap: '1.5rem'
         }}>
-          {loadingDynamic && visibleMovies.length === 0
+          {(loadingDynamic || loadingSearch) && visibleMovies.length === 0
             ? Array.from({ length: 12 }).map((_, idx) => (
                 <div className="home-movie-card--skeleton" key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                   <div className="home-movie-poster" />
@@ -202,6 +309,7 @@ const CategoryPage = ({ title }) => {
             : visibleMovies.map((movie) => (
                 <Link
                   to={movie.to || `/watch/${movie.id}`}
+                  state={{ movie }}
                   key={movie.id}
                   style={{ position: 'relative', cursor: 'pointer', transition: 'transform 0.3s', textDecoration: 'none', color: 'inherit' }}
                   className="movie-card"
@@ -253,13 +361,31 @@ const CategoryPage = ({ title }) => {
               ))}
         </div>
 
-        {!loadingDynamic && visibleMovies.length === 0 && (
+        {!loadingDynamic && !loadingSearch && visibleMovies.length === 0 && (
           <div style={{ padding: '3rem 0', textAlign: 'center', color: 'rgba(255,255,255,0.65)' }}>
-            Không tìm thấy phim nào ở trang này.
+            <p style={{ marginBottom: '1rem' }}>Không tìm thấy phim phù hợp.</p>
+            {(normalizedFilter || page > 1) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterText('');
+                  setPage(1);
+                }}
+                style={{
+                  padding: '10px 20px',
+                  borderRadius: '999px',
+                  background: 'rgba(255,255,255,0.14)',
+                  color: '#fff',
+                  fontWeight: 600
+                }}
+              >
+                {normalizedFilter ? 'Xóa bộ lọc' : 'Quay về Trang 1'}
+              </button>
+            )}
           </div>
         )}
 
-        {title !== 'TV Show' && (
+        {title !== 'TV Show' && !normalizedFilter && (
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', marginTop: '3rem' }}>
             <button
               type="button"

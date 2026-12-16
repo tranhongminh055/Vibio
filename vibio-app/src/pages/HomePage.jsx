@@ -264,6 +264,7 @@ const HomePage = () => {
                   {searchResults.map((movie) => (
                     <Link
                       to={`/watch/${movie.id}`}
+                      state={{ movie }}
                       className="search-result-item"
                       key={`search-${movie.id}`}
                       onClick={() => setShowSearch(false)}
@@ -437,7 +438,7 @@ const HomePage = () => {
                         </div>
                       ))
                     : row.list.map((movie) => (
-                        <Link to={`/watch/${movie.id}`} className="home-movie-card" key={`${row.key}-${movie.id}`}>
+                        <Link to={`/watch/${movie.id}`} state={{ movie }} className="home-movie-card" key={`${row.key}-${movie.id}`}>
                           <div className="home-movie-poster">
                             <img
                               src={movie.image}

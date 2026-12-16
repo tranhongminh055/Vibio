@@ -1,15 +1,76 @@
 import React, { useEffect, useState, useRef } from 'react'; // import cac thu vien can thiet
-import { useParams, Link, useNavigate, useLocation } from 'react-router-dom'; // import hook cua react-native router-dom
+import { useParams, useNavigate, useLocation } from 'react-router-dom'; // import hook cua react-router-dom
 import { ArrowLeft, ThumbsUp, Plus, Share2 } from 'lucide-react'; // import cac icon cua lucide-react 
 import attackOnTitanData from '../data/attackOnTitanData'; // import du lieu attack on titan tu file attackontitan.js
+import { CURATED_MOVIES, resolvePosterUrl } from '../data/movieCatalog';
 import './WatchPage.css'; // import file css cua trang xem phim
 
 const getAotPoster = (seasonNum, episodeNum) => {
-  {/* lay poster cho acctack on titan dua tren so mua va tap, neu co thi lay khong thi thoi */ }
-  const season = attackOnTitanData.seasons.find(s => s.season_number === seasonNum); {/* tim va lay phan theo mua cua phim */ }
-  const episode = season?.episodes.find(ep => ep.episode_number === episodeNum); {/* neu tim duoc mua thi lay phim khong thi tra tap null */ }
-  return episode?.still_path || season?.poster || attackOnTitanData.poster; {/* neu tim duoc tap thi lay poster cua tap, neu khong thi lay poster cua mua */ }
+  // lay poster cho attack on titan dua tren so mua va tap
+  const season = attackOnTitanData.seasons.find(s => s.season_number === seasonNum);
+  const episode = season?.episodes.find(ep => ep.episode_number === episodeNum);
+  return episode?.still_path || season?.poster || attackOnTitanData.poster;
 };
+
+const CYBERPUNK_SEASONS = {
+  1: {
+    slug: 'cyberpunk-edgerunners-phan-1',
+    label: 'Phần 1 (2022)',
+    poster: 'https://phimimg.com/uploads/movies/20261021/cyberpunk-edgerunners-phan-1-poster.webp',
+    fallbackEpisodes: [
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/IGP52hZy/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/eaHhEGvc/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/8IQuUofE/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/RDJflZFt/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/I2nEBm8M/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/kzCckEs7/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/BvnQHTP7/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/MZmG6zkp/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/ewhjC1M1/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/FLRHc3FB/index.m3u8'
+    ].map((link_embed, idx) => ({ name: `Tập ${String(idx + 1).padStart(2, '0')}`, slug: `tap-${idx + 1}`, link_embed }))
+  },
+  2: {
+    slug: 'cyberpunk-edgerunners-phan-2',
+    label: 'Phần 2 (2026)',
+    poster: 'https://phimimg.com/uploads/movies/20261021/cyberpunk-edgerunners-phan-2-poster.webp',
+    fallbackEpisodes: [
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/o0MXBFvA/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/cbxf2dp2/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/yJ6Kjv7R/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/rlpxZnWO/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/MvvfYvh5/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/4F8zfcv5/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/3o7QXual/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/rM8y5H6W/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/6ycFffHP/index.m3u8',
+      'https://player.phimapi.com/player/?url=https://a.kvp1202.com/20261020/K4cEVStc/index.m3u8'
+    ].map((link_embed, idx) => ({ name: `Tập ${String(idx + 1).padStart(2, '0')}`, slug: `tap-${idx + 1}`, link_embed }))
+  }
+};
+
+const INVINCIBLE_SEASONS = [
+  { id: 'vn-bat-kha-chien-bai-phan-1', label: 'Phần 1 (2021)' },
+  { id: 'vn-bat-kha-chien-bai-phan-2', label: 'Phần 2 (2023)' },
+  { id: 'vn-bat-kha-chien-bai-phan-3', label: 'Phần 3 (2025)' },
+  { id: 'vn-bat-kha-chien-bai-phan-4', label: 'Phần 4 (2026)' },
+  { id: 'vn-bat-kha-chien-bai-tap-dac-biet-ve-atom-eve', label: 'Đặc biệt: Atom Eve' }
+];
+
+const KAITO_SEASONS = [
+  { id: 'vn-sieu-dao-chich-kaito-kid', label: 'Phần 1: Kaito Kid (2010 • 12 Tập)' },
+  { id: 'vn-ao-thuat-gia-kaito-1412', label: 'Phần 2: Kaito 1412 (2014 • 24 Tập)' }
+];
+
+const SAO_SEASONS = [
+  { id: 'vn-dao-kiem-than-vuc-phan-1', label: 'Phần 1 (2012 • 25 Tập)' },
+  { id: 'vn-dao-kiem-than-vuc-phan-2', label: 'Phần 2 (2014 • 24 Tập)' },
+  { id: 'vn-dao-kiem-than-vuc-phan-3', label: 'Phần 3: Alicization (2018 • 47 Tập)' },
+  { id: 'vn-dao-kiem-than-vuc-extra-edition', label: 'Extra Edition (2013)' },
+  { id: 'vn-dao-kiem-than-vuc-ranh-gioi-hu-ao-ngoai-truyen-2', label: 'Ordinal Scale (2017)' },
+  { id: 'vn-aria-in-the-starless-night-2021', label: 'Progressive: Đêm Vắng Sao (2021)' },
+  { id: 'vn-sword-art-online-progressive-khuc-scherzo-duoi-hoang-hon-am-dam', label: 'Progressive: Hoàng Hôn Ảm Đạm (2022)' }
+];
 
 // Trang xem phim
 const WatchPage = () => {
@@ -94,10 +155,10 @@ const WatchPage = () => {
     256: { tmdbId: 1566694, title: `Bản Sao Nghịch Giới`, year: "2025", duration: "1h 45m", desc: `Doanh nhân Nhơn tìm đến tà thuật 'Thai Chiêu Tài' để giữ gìn tài sản, nhưng vô tình đánh thức quá khứ kinh hoàng.` },
     257: { tmdbId: 334693, title: `Đoạt Hồn`, year: "2014", duration: "1h 45m", desc: `Một cô bé bị chết đuối dưới sông đột nhiên sống lại, nhưng từ đó những hiện tượng kỳ lạ liên tục xảy ra với gia đình cô.` },
     258: { tmdbId: 1641479, title: `Siêu Cấp Anh Hùng`, year: "2026", duration: "1h 45m", desc: `Một tài xế taxi chật vật kiếm tiền chữa bệnh cho con gái vô tình bị cuốn vào một vụ lừa đảo từ thiện lớn.` },
-    'wwz': { tmdbId: 72190, title: "World War Z", year: "2013", duration: "1h 56m", desc: "Cựu nhân viên Liên Hợp Quốc Gerry Lane phải đi khắp thế giới trong cuộc chạy đua với thời gian để ngăn chặn đại dịch zombie đang lật đổ quân đội, chính phủ và đe dọa tiêu diệt nhân loại.", ophimEmbed: 'https://vip.opstream90.com/share/bc42a91889ffc14111c4eae0557c5259' },
-    'ttb': { tmdbId: 396535, title: "Train to Busan", year: "2016", duration: "1h 58m", desc: "Thiết quân luật được ban bố khi một đợt bùng phát virus bí ẩn đẩy Hàn Quốc vào tình trạng khẩn cấp. Những người trên chuyến tàu tốc hành đến Busan phải chiến đấu để sinh tồn...", ophimEmbed: 'https://vip.opstream12.com/share/84d9ee44e457ddef7f2c4f25dc8fa865' },
-    'jp1': { tmdbId: 329, title: "Công Viên Kỷ Jura Phần 1", year: "1993", duration: "2h 7m", desc: "Một doanh nhân giàu có bí mật tạo ra một công viên giải trí với những con khủng long sống được tái tạo từ ADN tiền sử. Tuy nhiên, khi hệ thống an ninh bị vô hiệu hóa, những con khủng long thoát ra ngoài...", ophimEmbed: 'https://vip.opstream12.com/share/74d3b2328adadbd5c9740b050d0a333c' },
-    'jp2': { tmdbId: 330, title: "Công Viên Kỷ Jura Phần 2", year: "1997", duration: "2h 9m", desc: "Bốn năm sau thảm họa Công Viên Kỷ Jura, tỷ phú John Hammond tiết lộ rằng ông đã nhân giống thêm khủng long tại một địa điểm bí mật. Ian Malcolm cùng nhóm thám hiểm lên đường ghi lại hành vi tự nhiên của chúng...", ophimEmbed: 'https://vip.opstream16.com/share/4c56ff4ce4aaf9573aa5dff913df997a' },
+    'wwz': { tmdbId: 72190, phimapiSlug: 'the-chien-z', title: "World War Z", year: "2013", duration: "1h 56m", desc: "Cựu nhân viên Liên Hợp Quốc Gerry Lane phải đi khắp thế giới trong cuộc chạy đua với thời gian để ngăn chặn đại dịch zombie đang lật đổ quân đội, chính phủ và đe dọa tiêu diệt nhân loại.", ophimEmbed: 'https://player.phimapi.com/player/?url=https://s2.phim1280.tv/20230910/EpnPHqHR/index.m3u8' },
+    'ttb': { tmdbId: 396535, phimapiSlug: 'chuyen-tau-sinh-tu', title: "Train to Busan", year: "2016", duration: "1h 58m", desc: "Thiết quân luật được ban bố khi một đợt bùng phát virus bí ẩn đẩy Hàn Quốc vào tình trạng khẩn cấp. Những người trên chuyến tàu tốc hành đến Busan phải chiến đấu để sinh tồn...", ophimEmbed: 'https://player.phimapi.com/player/?url=https://s3.phim1280.tv/20240729/vxyILvLn/index.m3u8' },
+    'jp1': { tmdbId: 329, phimapiSlug: 'cong-vien-ky-jura', title: "Công Viên Kỷ Jura Phần 1", year: "1993", duration: "2h 7m", desc: "Một doanh nhân giàu có bí mật tạo ra một công viên giải trí với những con khủng long sống được tái tạo từ ADN tiền sử. Tuy nhiên, khi hệ thống an ninh bị vô hiệu hóa, những con khủng long thoát ra ngoài...", ophimEmbed: 'https://player.phimapi.com/player/?url=https://s6.kkphimplayer6.com/20250717/5dCS4A2E/index.m3u8' },
+    'jp2': { tmdbId: 330, phimapiSlug: 'cong-vien-ky-jura-2-the-gioi-bi-mat', title: "Công Viên Kỷ Jura Phần 2", year: "1997", duration: "2h 9m", desc: "Bốn năm sau thảm họa Công Viên Kỷ Jura, tỷ phú John Hammond tiết lộ rằng ông đã nhân giống thêm khủng long tại một địa điểm bí mật. Ian Malcolm cùng nhóm thám hiểm lên đường ghi lại hành vi tự nhiên của chúng...", ophimEmbed: 'https://player.phimapi.com/player/?url=https://s6.kkphimplayer6.com/20250717/LHEgPFhg/index.m3u8' },
     'sat-thu-john-wick': { tmdbId: 245891, title: "Sát Thủ John Wick", year: "2014", duration: "1h 41m", desc: "Sát thủ huyền thoại John Wick tái xuất." },
     'sat-thu-john-wick-2': { tmdbId: 324552, title: "Sát Thủ John Wick 2", year: "2017", duration: "2h 2m", desc: "Sát thủ huyền thoại John Wick tái xuất." },
     'sat-thu-john-wick-3-chuan-bi-chien-tranh': { tmdbId: 458156, title: "Sát Thủ John Wick 3", year: "2019", duration: "2h 11m", desc: "Sát thủ huyền thoại John Wick tái xuất." },
@@ -120,21 +181,23 @@ const WatchPage = () => {
     'doraemon-nobita-va-cuoc-dai-thuy-chien-o-xu-so-nguoi-ca': { tmdbId: 281335, title: "Đại Thủy Chiến Người Cá", year: "2010", duration: "1h 40m", desc: "Cuộc phiêu lưu dưới đại dương để bảo vệ tộc người cá." }
   };
 
-  // Add Cyberpunk 10 episodes
-  for (let i = 1; i <= 10; i++) { // them id: cp1 -> cp10
+  // Add Cyberpunk 10 episodes per season
+  for (let i = 1; i <= 10; i++) {
     movieDetails[`cp-${i}`] = {
       tmdbId: 105248,
       title: `Cyberpunk: Edgerunners - Phần 1 - Tập ${i}`,
       year: "2022",
       duration: "25m",
+      poster: CYBERPUNK_SEASONS[1].poster,
       desc: `Theo chân một cậu bé đường phố cố gắng sống sót trong một thành phố ám ảnh bởi công nghệ và sự thay đổi cơ thể. Với việc đánh mất mọi thứ, cậu đã chọn cách sống sót bằng cách trở thành một 'edgerunner' - lính đánh thuê.`
     };
     movieDetails[`cp2-${i}`] = {
       tmdbId: 105248,
       title: `Cyberpunk: Edgerunners - Phần 2 - Tập ${i}`,
-      year: "2024",
+      year: "2026",
       duration: "25m",
-      desc: `Phần 2 tiếp tục câu chuyện đẫm máu tại Night City với những cuộc chiến không khoan nhượng của thế giới ngầm Cyberpunk. (Phantom Liberty)`
+      poster: CYBERPUNK_SEASONS[2].poster,
+      desc: `Phần 2 tiếp tục câu chuyện tại Night City với những cuộc chiến khốc liệt mới của thế giới ngầm Cyberpunk.`
     };
   }
 
@@ -203,8 +266,30 @@ const WatchPage = () => {
     908: { title: 'VTV9', stream: '/videoplayback.mp4', programs: [mk('shin', 12), mk('gamelive', 9)] }
   };
 
+  const formatSlugTitle = (rawId) => {
+    const clean = String(rawId || '').replace(/^vn-/, '');
+    if (!clean) return 'Đang tải phim...';
+    return clean
+      .split('-')
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+  };
+
   // Lấy dữ liệu phim
-  let movie = movieDetails[id] || movieDetails[1];
+  const isDynamicVn = Boolean(id && id.toString().startsWith('vn-'));
+  const curatedMatch = CURATED_MOVIES.find((m) => String(m.id) === String(id));
+  let movie = movieDetails[id] || (isDynamicVn ? {
+    title: location.state?.movie?.rawTitle || location.state?.movie?.title || formatSlugTitle(id),
+    year: '',
+    duration: 'Đang tải...',
+    desc: 'Đang tải thông tin chi tiết của phim...',
+    poster: location.state?.movie?.image || ''
+  } : movieDetails[1]);
+
+  if (!movie.poster && curatedMatch?.image) {
+    movie = { ...movie, poster: curatedMatch.image };
+  }
 
   if (id && id.toString().startsWith('sao-')) {
     const parts = id.toString().split('-');
@@ -238,9 +323,32 @@ const WatchPage = () => {
     movie = { title: channelMap[parseInt(id)].title, year: 'Live', duration: 'Live', desc: `${channelMap[parseInt(id)].title} - Phát sóng trực tiếp` };
   }
 
+  const isCyberpunkRoute = Boolean(
+    id && (
+      id.toString().startsWith('cp-') ||
+      id.toString().startsWith('cp2-') ||
+      id.toString() === 'vn-cyberpunk-edgerunners-phan-1' ||
+      id.toString() === 'vn-cyberpunk-edgerunners-phan-2'
+    )
+  );
+  const currentCyberpunkSeason =
+    id?.toString().startsWith('cp2-') || id?.toString() === 'vn-cyberpunk-edgerunners-phan-2'
+      ? 2
+      : 1;
+  const isInvincibleRoute = INVINCIBLE_SEASONS.some((s) => s.id === String(id));
+  const isKaitoRoute = KAITO_SEASONS.some((s) => s.id === String(id));
+  const isSaoRoute = Boolean(
+    (id && id.toString().startsWith('sao-')) ||
+    SAO_SEASONS.some((s) => s.id === String(id))
+  );
+  const currentSaoRouteId = id?.toString().startsWith('sao-')
+    ? `vn-dao-kiem-than-vuc-phan-${parseInt(id.toString().split('-')[1], 10) || 1}`
+    : String(id);
   const [embedUrl, setEmbedUrl] = React.useState("");
   const [embedBaseUrl, setEmbedBaseUrl] = React.useState("");
   const [dynamicMovie, setDynamicMovie] = React.useState(null);
+  const [dynamicEpisodes, setDynamicEpisodes] = React.useState([]);
+  const [selectedEpisodeIndex, setSelectedEpisodeIndex] = React.useState(0);
   const [isChannel, setIsChannel] = React.useState(false);
   const [channelStream, setChannelStream] = React.useState("");
   const [channelPrograms, setChannelPrograms] = React.useState([]);
@@ -255,11 +363,13 @@ const WatchPage = () => {
   const [resolution, setResolution] = React.useState(localStorage.getItem('vibio_resolution') || 'Auto');
   const [videoTime, setVideoTime] = useState(0);
   const [videoDuration, setVideoDuration] = useState(0);
-  const [videoPlaying, setVideoPlaying] = useState(false);
 
   const RESOLUTIONS = ['Auto', '144p', '240p', '360p', '480p', '720p', '1080p', '4K'];
 
   useEffect(() => {
+    setDynamicMovie(null);
+    setDynamicEpisodes([]);
+    setSelectedEpisodeIndex(0);
     // Cuộn đến chi tiết hoặc lên đầu trang khi tải xong
     if (location.hash === '#details') {
       setTimeout(() => {
@@ -325,7 +435,7 @@ const WatchPage = () => {
                   setChannelEmbedUrl(embedStart);
                   setChannelPlayRequested(true);
                   stream = '';
-                } catch (e) {
+                } catch {
                   stream = '';
                 }
               } else {
@@ -339,7 +449,7 @@ const WatchPage = () => {
                 if (!u.searchParams.has('origin')) u.searchParams.set('origin', window.location.origin);
                 u.searchParams.set('rel', '0');
                 setChannelEmbedUrl(u.toString());
-              } catch (e) {
+              } catch {
                 setChannelEmbedUrl(first.embed);
               }
               stream = '';
@@ -360,8 +470,6 @@ const WatchPage = () => {
       setIsChannel(false);
       setChannelPrograms([]);
       setSelectedProgram(null);
-      // Mặc định dùng vidsrc.net cho phim quốc tế
-      let defaultUrl = `https://vidsrc.net/embed/movie/${movie.tmdbId}`;
 
       if (id && id.toString().startsWith('vn-')) {
         const slug = id.toString().replace('vn-', '');
@@ -369,16 +477,30 @@ const WatchPage = () => {
           const detailRes = await fetch(`https://phimapi.com/phim/${slug}`);
           const detailData = await detailRes.json();
           if (detailData?.movie) {
+            const rawTime = (detailData.movie.time || '').trim();
+            const hasValidTime = /\d/.test(rawTime);
+            const cleanDuration = hasValidTime
+              ? rawTime
+              : (detailData.movie.episode_current || 'Full HD');
             setDynamicMovie({
-              title: detailData.movie.name,
+              title: detailData.movie.name || formatSlugTitle(id),
+              originTitle: detailData.movie.origin_name || '',
               year: detailData.movie.year || '',
-              duration: detailData.movie.time || '',
-              desc: detailData.movie.content ? detailData.movie.content.replace(/<[^>]*>?/gm, '') : ''
+              duration: cleanDuration,
+              quality: detailData.movie.quality || 'HD',
+              lang: detailData.movie.lang || '',
+              episodeCurrent: detailData.movie.episode_current || '',
+              desc: detailData.movie.content
+                ? detailData.movie.content.replace(/<[^>]*>?/gm, '').trim()
+                : 'Đang cập nhật nội dung phim.',
+              poster: resolvePosterUrl(detailData.movie.poster_url || detailData.movie.thumb_url)
             });
           }
-          if (detailData?.episodes?.[0]?.server_data?.[0]?.link_embed) {
-            setEmbedBaseUrl(detailData.episodes[0].server_data[0].link_embed);
-            setEmbedUrl(applyResolutionToUrl(detailData.episodes[0].server_data[0].link_embed, resolution));
+          const serverData = detailData?.episodes?.[0]?.server_data || [];
+          setDynamicEpisodes(serverData);
+          if (serverData[0]?.link_embed) {
+            setEmbedBaseUrl(serverData[0].link_embed);
+            setEmbedUrl(applyResolutionToUrl(serverData[0].link_embed, resolution));
             return;
           }
         } catch (error) {
@@ -496,72 +618,111 @@ const WatchPage = () => {
         // Phim quốc tế
         let finalUrl = '';
 
-        // Nếu phim có link Ophim embed sẵn, dùng luôn (nhanh nhất)
+        // Nếu phim có slug PhimAPI, ưu tiên lấy link embed mới nhất từ PhimAPI trước
+        if (movie.phimapiSlug) {
+          try {
+            const detailRes = await fetch(`https://phimapi.com/phim/${movie.phimapiSlug}`);
+            const detailData = await detailRes.json();
+            const embedLink = detailData?.episodes?.[0]?.server_data?.[0]?.link_embed;
+            if (embedLink) {
+              setEmbedBaseUrl(embedLink);
+              setEmbedUrl(applyResolutionToUrl(embedLink, resolution));
+              return;
+            }
+          } catch (err) {
+            console.error(`Lỗi khi lấy link PhimAPI cho ${movie.phimapiSlug}:`, err);
+          }
+        }
+
+        // Nếu phim có link embed dự phòng sẵn, dùng luôn
         if (movie.ophimEmbed) {
           finalUrl = movie.ophimEmbed;
         }
-        // Handle TV Shows specifically (Cyberpunk) — use NguonC API for embed (streamc.xyz works reliably)
+        // Cyberpunk Edgerunners (Phần 1 & Phần 2 — full 20 tập từ PhimAPI)
         else if (id && (id.toString().startsWith('cp-') || id.toString().startsWith('cp2-'))) {
-          // Cyberpunk Edgerunners
-          // id format from CategoryPage: cp-<ep> and cp2-<ep>
           const isSeason2 = id.toString().startsWith('cp2-');
-          const ep = isSeason2 ? id.replace('cp2-', '') : id.replace('cp-', '');
-          const epIndex = parseInt(ep) - 1;
+          const seasonNum = isSeason2 ? 2 : 1;
+          const seasonMeta = CYBERPUNK_SEASONS[seasonNum];
+          const epNum = parseInt(isSeason2 ? id.replace('cp2-', '') : id.replace('cp-', ''), 10) || 1;
+          const epIndex = Math.max(0, epNum - 1);
 
-          // 1. Try NguonC API first (streamc.xyz embeds are most reliable)
+          let episodesList = seasonMeta.fallbackEpisodes;
           try {
-            const nguoncRes = await fetch('https://phim.nguonc.com/api/film/cyberpunk-edgerunners');
-            const nguoncData = await nguoncRes.json();
-            const embedLink = nguoncData?.movie?.episodes?.[0]?.items?.[epIndex]?.embed;
-            if (embedLink) {
-              setEmbedBaseUrl(embedLink);
-              setEmbedUrl(applyResolutionToUrl(embedLink, resolution));
-              return; // Exit early — NguonC embed found
+            const detailRes = await fetch(`https://phimapi.com/phim/${seasonMeta.slug}`);
+            const detailData = await detailRes.json();
+            if (detailData?.movie) {
+              setDynamicMovie({
+                title: `Cyberpunk: Edgerunners - Phần ${seasonNum} - Tập ${epNum}`,
+                originTitle: detailData.movie.origin_name || 'Cyberpunk: Edgerunners',
+                year: detailData.movie.year || (seasonNum === 2 ? '2026' : '2022'),
+                duration: '25 phút/tập',
+                quality: detailData.movie.quality || 'FHD',
+                lang: detailData.movie.lang || 'Vietsub',
+                desc: detailData.movie.content
+                  ? detailData.movie.content.replace(/<[^>]*>?/gm, '').trim()
+                  : movie.desc,
+                poster: resolvePosterUrl(detailData.movie.poster_url || detailData.movie.thumb_url) || seasonMeta.poster
+              });
+            }
+            const serverData = detailData?.episodes?.[0]?.server_data;
+            if (Array.isArray(serverData) && serverData.length > 0) {
+              episodesList = serverData;
             }
           } catch (e) {
-            console.error("Lỗi khi lấy link Cyberpunk từ NguonC:", e);
+            console.error('Lỗi khi lấy Cyberpunk từ PhimAPI, dùng nguồn dự phòng:', e);
           }
 
-          // 2. Fallback to Ophim API
-          try {
-            const ophimDetailRes = await fetch('https://ophim1.com/v1/api/phim/cyberpunk-edgerunners');
-            const ophimDetailData = await ophimDetailRes.json();
-            const embedLink = ophimDetailData?.data?.item?.episodes?.[0]?.server_data?.[epIndex]?.link_embed;
-            if (embedLink) {
-              setEmbedBaseUrl(embedLink);
-              setEmbedUrl(applyResolutionToUrl(embedLink, resolution));
-              return; // Exit early — Ophim embed found
-            }
-          } catch (e) {
-            console.error("Lỗi khi lấy link Cyberpunk từ Ophim:", e);
+          setDynamicEpisodes(episodesList);
+          const safeIndex = Math.min(epIndex, episodesList.length - 1);
+          setSelectedEpisodeIndex(safeIndex);
+          const targetEmbed = episodesList[safeIndex]?.link_embed;
+          if (targetEmbed) {
+            setEmbedBaseUrl(targetEmbed);
+            setEmbedUrl(applyResolutionToUrl(targetEmbed, resolution));
+            return;
           }
-
-          // 3. Last resort: vidsrc.net
-          const season = isSeason2 ? 2 : 1;
-          finalUrl = `https://vidsrc.net/embed/tv/105248/${season}/${ep}`;
+          finalUrl = `https://vidsrc.net/embed/tv/105248/${seasonNum}/${epNum}`;
         } else if (id && id.toString().startsWith('sao-')) {
           const parts = id.toString().split('-');
-          const season = parseInt(parts[1]);
-          const epIndex = parseInt(parts[2]) - 1;
+          const season = parseInt(parts[1], 10) || 1;
+          const epIndex = Math.max(0, (parseInt(parts[2], 10) || 1) - 1);
 
-          let slug = 'sword-art-online';
-          if (season === 2) slug = 'sword-art-online-ii';
-          if (season === 3) slug = 'dao-kiem-than-vuc-alicization';
+          let phimapiSaoSlug = 'dao-kiem-than-vuc-phan-1';
+          if (season === 2) phimapiSaoSlug = 'dao-kiem-than-vuc-phan-2';
+          if (season === 3) phimapiSaoSlug = 'dao-kiem-than-vuc-phan-3';
 
           try {
-            const ophimDetailRes = await fetch(`https://ophim1.com/v1/api/phim/${slug}`);
-            const ophimDetailData = await ophimDetailRes.json();
-            const embedLink = ophimDetailData?.data?.item?.episodes?.[0]?.server_data?.[epIndex]?.link_embed;
+            const detailRes = await fetch(`https://phimapi.com/phim/${phimapiSaoSlug}`);
+            const detailData = await detailRes.json();
+            if (detailData?.movie) {
+              setDynamicMovie({
+                title: `${detailData.movie.name} - Tập ${epIndex + 1}`,
+                originTitle: detailData.movie.origin_name || 'Sword Art Online',
+                year: detailData.movie.year || '',
+                duration: detailData.movie.time || '24 phút/tập',
+                quality: detailData.movie.quality || 'FHD',
+                lang: detailData.movie.lang || 'Vietsub',
+                desc: detailData.movie.content
+                  ? detailData.movie.content.replace(/<[^>]*>?/gm, '').trim()
+                  : movie.desc,
+                poster: resolvePosterUrl(detailData.movie.poster_url || detailData.movie.thumb_url)
+              });
+            }
+            const serverData = detailData?.episodes?.[0]?.server_data || [];
+            setDynamicEpisodes(serverData);
+            const safeIdx = Math.min(epIndex, Math.max(0, serverData.length - 1));
+            setSelectedEpisodeIndex(safeIdx);
+            const embedLink = serverData[safeIdx]?.link_embed;
             if (embedLink) {
               setEmbedBaseUrl(embedLink);
               setEmbedUrl(applyResolutionToUrl(embedLink, resolution));
-              return; // Exit early since we set the URL
+              return;
             }
           } catch (e) {
-            console.error("Lỗi khi lấy link SAO từ Ophim:", e);
+            console.error("Lỗi khi lấy link SAO từ PhimAPI:", e);
           }
 
-          // Fallback to vidsrc.net if Ophim fails
+          // Fallback to vidsrc.net if PhimAPI fails
           finalUrl = `https://vidsrc.net/embed/tv/tt2250192/${parts[1]}/${parts[2]}`;
         } else if (id && (id.toString().includes('john-wick') || id.toString().includes('thanh-guom-diet-quy') || id.toString().includes('doraemon'))) {
           try {
@@ -656,7 +817,7 @@ const WatchPage = () => {
         u.searchParams.set('q', q);
       }
       return u.toString();
-    } catch (err) {
+    } catch {
       // If URL parsing fails, fall back to appending a query string
       if (url.includes('?')) return `${url}&quality=${res}`;
       return `${url}?quality=${res}`;
@@ -715,8 +876,8 @@ const WatchPage = () => {
           },
           events: {
             onReady: (e) => {
-              try { e.target.playVideo(); } catch (err) { }
-              try { e.target.playVideoAt(startIndex); } catch (err) { }
+              try { e.target.playVideo(); } catch { /* ignore */ }
+              try { e.target.playVideoAt(startIndex); } catch { /* ignore */ }
             }
           }
         });
@@ -745,6 +906,17 @@ const WatchPage = () => {
       }
     };
   }, [showEmbedModal, modalUrl]);
+
+  const displayMovie = dynamicMovie || movie;
+
+  useEffect(() => {
+    if (displayMovie?.title) {
+      document.title = `${displayMovie.title} — VIBIO`;
+    }
+    return () => {
+      document.title = 'VIBIO — Thế giới điện ảnh trực tuyến';
+    };
+  }, [displayMovie?.title]);
 
   // Helper to format seconds into mm:ss or hh:mm:ss
   const formatTime = (secs) => {
@@ -846,7 +1018,7 @@ const WatchPage = () => {
                       // Do NOT show modal to prevent double audio playback
                       // setModalUrl(embedUrl);
                       // setShowEmbedModal(true);
-                    } catch (e) {
+                    } catch {
                       const fallback = selectedProgram.embed + (selectedProgram.embed.includes('?') ? '&' : '?') + `origin=${encodeURIComponent(window.location.origin)}&rel=0&autoplay=1`;
                       setChannelEmbedUrl(fallback);
                       setChannelPlayRequested(true);
@@ -882,8 +1054,6 @@ const WatchPage = () => {
                   playsInline
                   onTimeUpdate={(e) => setVideoTime(e.target.currentTime || 0)}
                   onLoadedMetadata={(e) => setVideoDuration(e.target.duration || 0)}
-                  onPlay={() => setVideoPlaying(true)}
-                  onPause={() => setVideoPlaying(false)}
                   style={{ width: '100%', height: '100%', background: '#181515' }}
                 />
 
@@ -897,7 +1067,7 @@ const WatchPage = () => {
                       videoRef.current.currentTime = pct * (videoDuration || 0);
                       setVideoTime(pct * (videoDuration || 0));
                     }
-                  } catch (err) { }
+                  } catch { /* ignore */ }
                 }}>
                   <div className="progress-bar">
                     <div className="progress-fill" style={{ width: `${(videoDuration ? (videoTime / videoDuration) * 100 : 0)}%` }} />
@@ -949,7 +1119,7 @@ const WatchPage = () => {
           <div style={{ width: '100%', height: '100%', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', padding: '2rem', textAlign: 'center' }}>
             <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>🎥</div>
             <h2 style={{ color: '#fff', fontSize: '1.5rem', marginBottom: '0.5rem' }}>Phim đang chiếu rạp hoặc chưa có bản quyền online</h2>
-            <p style={{ color: '#aaa', maxWidth: '400px' }}>Rất tiếc, bộ phim <strong>{movie?.title}</strong> hiện chưa có bản phát hành trực tuyến. Vui lòng quay lại sau hoặc chọn một bộ phim khác.</p>
+            <p style={{ color: '#aaa', maxWidth: '400px' }}>Rất tiếc, bộ phim <strong>{displayMovie?.title}</strong> hiện chưa có bản phát hành trực tuyến. Vui lòng quay lại sau hoặc chọn một bộ phim khác.</p>
           </div>
         ) : (
           <iframe
@@ -961,11 +1131,111 @@ const WatchPage = () => {
             scrolling="no"
             allow="autoplay *; encrypted-media *; fullscreen *; picture-in-picture *; web-share *; clipboard-write *"
             allowFullScreen
-            title={movie?.title || 'Video'}
+            title={displayMovie?.title || 'Video'}
             style={{ border: 'none' }}
           />
         )}
       </div>
+
+      {/* Chọn phần & chọn tập cho phim bộ */}
+      {!isChannel && (isCyberpunkRoute || isInvincibleRoute || isKaitoRoute || isSaoRoute || dynamicEpisodes.length > 1) && (
+        <div className="channel-program-list">
+          {isCyberpunkRoute && (
+            <div style={{ marginBottom: '1rem' }}>
+              <h3 style={{ marginBottom: '0.6rem' }}>Chọn phần (Cyberpunk: Edgerunners)</h3>
+              <div className="program-buttons">
+                {[1, 2].map((sNum) => (
+                  <button
+                    key={`cp-season-${sNum}`}
+                    className={`program-btn ${currentCyberpunkSeason === sNum ? 'active' : ''}`}
+                    onClick={() => navigate(`/watch/${sNum === 2 ? 'cp2-1' : 'cp-1'}`)}
+                  >
+                    {CYBERPUNK_SEASONS[sNum].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {isInvincibleRoute && (
+            <div style={{ marginBottom: '1rem' }}>
+              <h3 style={{ marginBottom: '0.6rem' }}>Chọn phần (Invincible: Bất Khả Chiến Bại)</h3>
+              <div className="program-buttons">
+                {INVINCIBLE_SEASONS.map((season) => (
+                  <button
+                    key={season.id}
+                    className={`program-btn ${String(id) === season.id ? 'active' : ''}`}
+                    onClick={() => navigate(`/watch/${season.id}`)}
+                  >
+                    {season.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {isKaitoRoute && (
+            <div style={{ marginBottom: '1rem' }}>
+              <h3 style={{ marginBottom: '0.6rem' }}>Chọn phần (Kaito Kid)</h3>
+              <div className="program-buttons">
+                {KAITO_SEASONS.map((season) => (
+                  <button
+                    key={season.id}
+                    className={`program-btn ${String(id) === season.id ? 'active' : ''}`}
+                    onClick={() => navigate(`/watch/${season.id}`)}
+                  >
+                    {season.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {isSaoRoute && (
+            <div style={{ marginBottom: '1rem' }}>
+              <h3 style={{ marginBottom: '0.6rem' }}>Chọn phần (Sword Art Online)</h3>
+              <div className="program-buttons">
+                {SAO_SEASONS.map((season) => (
+                  <button
+                    key={season.id}
+                    className={`program-btn ${currentSaoRouteId === season.id ? 'active' : ''}`}
+                    onClick={() => navigate(`/watch/${season.id}`)}
+                  >
+                    {season.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {dynamicEpisodes.length > 0 && (
+            <>
+              <h3>Danh sách tập ({dynamicEpisodes.length} tập)</h3>
+              <div className="program-buttons">
+                {dynamicEpisodes.map((ep, idx) => (
+                  <button
+                    key={ep.slug || ep.name || idx}
+                    className={`program-btn ${selectedEpisodeIndex === idx ? 'active' : ''}`}
+                    onClick={() => {
+                      if (id && (id.toString().startsWith('cp-') || id.toString().startsWith('cp2-'))) {
+                        navigate(`/watch/${currentCyberpunkSeason === 2 ? 'cp2' : 'cp'}-${idx + 1}`);
+                        return;
+                      }
+                      setSelectedEpisodeIndex(idx);
+                      if (ep.link_embed) {
+                        setEmbedBaseUrl(ep.link_embed);
+                        setEmbedUrl(applyResolutionToUrl(ep.link_embed, resolution));
+                      }
+                    }}
+                  >
+                    {ep.name || `Tập ${idx + 1}`}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* debug removed */}
 
@@ -1012,7 +1282,7 @@ const WatchPage = () => {
                           setModalUrl(embedStart);
                           setShowEmbedModal(true);
                           return;
-                        } catch (e) {
+                        } catch {
                           setSelectedProgram(p);
                           setChannelEmbedUrl('');
                           setChannelStream('');
@@ -1025,7 +1295,7 @@ const WatchPage = () => {
                         if (!ue.searchParams.has('origin')) ue.searchParams.set('origin', window.location.origin);
                         ue.searchParams.set('rel', '0');
                         setChannelEmbedUrl(ue.toString());
-                      } catch (e) {
+                      } catch {
                         setChannelEmbedUrl(p.embed);
                       }
                       setChannelStream('');
@@ -1039,7 +1309,7 @@ const WatchPage = () => {
                       setChannelStream(p.fallback + q);
                       setChannelEmbedUrl('');
                     }
-                  } catch (err) {
+                  } catch {
                     setChannelStream(p.fallback + q);
                     setChannelEmbedUrl('');
                   }
@@ -1054,20 +1324,33 @@ const WatchPage = () => {
 
       {/* Thông tin phim */}
       <div className="watch-movie-info" id="details">
-        {movie.poster && (
-          <img className="watch-poster" src={movie.poster} alt={`${movie.title} poster`} />
+        {displayMovie.poster && (
+          <img
+            className="watch-poster"
+            src={displayMovie.poster}
+            alt={`${displayMovie.title} poster`}
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
+          />
         )}
         <div className="watch-movie-details">
           {/* Tên phim */}
-          <h1 className="watch-title">{movie.title}</h1>
+          <h1 className="watch-title">{displayMovie.title}</h1>
+          {displayMovie.originTitle && displayMovie.originTitle !== displayMovie.title && (
+            <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '1.05rem', marginTop: '-0.5rem', marginBottom: '1rem' }}>
+              {displayMovie.originTitle}
+            </p>
+          )}
 
           {/* Thông tin thêm của phim */}
           <div className="watch-meta">
             <span className="match-score">98% Độ phù hợp</span>
-            <span className="year">{movie.year}</span>
+            {displayMovie.year && <span className="year">{displayMovie.year}</span>}
             <span className="age-rating">T18</span>
-            <span className="duration">{movie.duration}</span>
-            <span className="quality-badge">HD</span>
+            {displayMovie.duration && <span className="duration">{displayMovie.duration}</span>}
+            <span className="quality-badge">{displayMovie.quality || 'HD'}</span>
+            {displayMovie.lang && <span className="quality-badge">{displayMovie.lang}</span>}
           </div>
           <div className="resolution-note">Lưu ý: một số nguồn embed có thể không hỗ trợ thay đổi độ phân giải.</div>
 
@@ -1079,7 +1362,7 @@ const WatchPage = () => {
           </div>
 
           {/* Mô tả phim */}
-          <p className="watch-description">{movie.desc}</p>
+          <p className="watch-description">{displayMovie.desc}</p>
         </div>
       </div>
     </div>
