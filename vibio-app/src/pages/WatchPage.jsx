@@ -268,7 +268,7 @@ const WatchPage = () => {
   };
 
   const formatSlugTitle = (rawId) => {
-    const clean = String(rawId || '').replace(/^vn-/, '');
+    const clean = String(rawId || '').replace(/^(vn|nc)-/, '');
     if (!clean) return 'Đang tải phim...';
     return clean
       .split('-')
@@ -278,7 +278,7 @@ const WatchPage = () => {
   };
 
   // Lấy dữ liệu phim
-  const isDynamicVn = Boolean(id && id.toString().startsWith('vn-'));
+  const isDynamicVn = Boolean(id && (id.toString().startsWith('vn-') || id.toString().startsWith('nc-')));
   const curatedMatch = CURATED_MOVIES.find((m) => String(m.id) === String(id));
   let movie = movieDetails[id] || (isDynamicVn ? {
     title: location.state?.movie?.rawTitle || location.state?.movie?.title || formatSlugTitle(id),
@@ -502,10 +502,12 @@ const WatchPage = () => {
 
       if (id && id.toString().startsWith('vn-')) {
         const slug = id.toString().replace('vn-', '');
+        let fallbackSearchTitle = '';
         try {
           const detailRes = await fetch(`https://phimapi.com/phim/${slug}`);
           const detailData = await detailRes.json();
           if (detailData?.movie) {
+            fallbackSearchTitle = detailData.movie.name || detailData.movie.origin_name || '';
             const rawTime = (detailData.movie.time || '').trim();
             const hasValidTime = /\d/.test(rawTime);
             const cleanDuration = hasValidTime
@@ -534,6 +536,91 @@ const WatchPage = () => {
         } catch (error) {
           console.error("Lỗi khi fetch API phim Việt từ PhimAPI:", error);
         }
+        // Fallback sang NguonC nếu PhimAPI chưa có nguồn phát
+        try {
+          const searchTerm = fallbackSearchTitle || formatSlugTitle(id);
+          const ncSearch = await fetch(`https://phim.nguonc.com/api/films/search?keyword=${encodeURIComponent(searchTerm)}`);
+          const ncData = await ncSearch.json();
+          const firstSlug = ncData?.items?.[0]?.slug;
+          if (firstSlug) {
+            const ncDetailRes = await fetch(`https://phim.nguonc.com/api/film/${firstSlug}`);
+            const ncDetail = await ncDetailRes.json();
+            const ncEps = (ncDetail?.movie?.episodes?.[0]?.items || []).map((ep, idx) => ({
+              name: ep.name || `Tập ${idx + 1}`,
+              slug: ep.slug || `tap-${idx + 1}`,
+              link_embed: ep.embed || '',
+              link_m3u8: ep.m3u8 || ''
+            }));
+            if (ncEps[0]?.link_embed || ncEps[0]?.link_m3u8) {
+              setDynamicEpisodes(ncEps);
+              setPlaybackSource(ncEps[0].link_embed || '', ncEps[0].link_m3u8 || '');
+              return;
+            }
+          }
+        } catch { /* ignore NguonC fallback error */ }
+        setM3u8Url('');
+        setEmbedBaseUrl('NOT_FOUND');
+        setEmbedUrl('NOT_FOUND');
+      } else if (id && id.toString().startsWith('nc-')) {
+        const slug = id.toString().replace('nc-', '');
+        let fallbackSearchTitle = '';
+        try {
+          const detailRes = await fetch(`https://phim.nguonc.com/api/film/${slug}`);
+          const detailData = await detailRes.json();
+          const m = detailData?.movie;
+          if (m) {
+            fallbackSearchTitle = m.name || m.original_name || '';
+            const rawTime = (m.time || '').trim();
+            const hasValidTime = /\d/.test(rawTime);
+            const cleanDuration = hasValidTime
+              ? rawTime
+              : (m.current_episode || 'Full HD');
+            setDynamicMovie({
+              title: m.name || formatSlugTitle(id),
+              originTitle: m.original_name || '',
+              year: m.created ? String(m.created).slice(0, 4) : '',
+              duration: cleanDuration,
+              quality: m.quality || 'HD',
+              lang: m.language || '',
+              episodeCurrent: m.current_episode || '',
+              desc: m.description
+                ? m.description.replace(/<[^>]*>?/gm, '').trim()
+                : 'Đang cập nhật nội dung phim.',
+              poster: resolvePosterUrl(m.poster_url || m.thumb_url)
+            });
+          }
+          const rawItems = detailData?.movie?.episodes?.[0]?.items || [];
+          const normalizedEps = rawItems.map((ep, idx) => ({
+            name: ep.name || `Tập ${idx + 1}`,
+            slug: ep.slug || `tap-${idx + 1}`,
+            link_embed: ep.embed || '',
+            link_m3u8: ep.m3u8 || ''
+          }));
+          setDynamicEpisodes(normalizedEps);
+          if (normalizedEps[0]?.link_embed || normalizedEps[0]?.link_m3u8) {
+            setPlaybackSource(normalizedEps[0].link_embed || '', normalizedEps[0].link_m3u8 || '');
+            return;
+          }
+        } catch (error) {
+          console.error('Lỗi khi fetch API phim từ NguonC:', error);
+        }
+        // Fallback sang PhimAPI nếu NguonC chưa có nguồn phát
+        try {
+          const searchTerm = fallbackSearchTitle || formatSlugTitle(id);
+          const pSearch = await fetch(`https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(searchTerm)}&limit=5`);
+          const pData = await pSearch.json();
+          const firstSlug = pData?.data?.items?.[0]?.slug;
+          if (firstSlug) {
+            const pDetailRes = await fetch(`https://phimapi.com/phim/${firstSlug}`);
+            const pDetail = await pDetailRes.json();
+            const serverData = pDetail?.episodes?.[0]?.server_data || [];
+            if (serverData[0]?.link_embed || serverData[0]?.link_m3u8) {
+              setDynamicEpisodes(serverData);
+              setPlaybackSource(serverData[0].link_embed || '', serverData[0].link_m3u8 || '');
+              return;
+            }
+          }
+        } catch { /* ignore PhimAPI fallback error */ }
         setM3u8Url('');
         setEmbedBaseUrl('NOT_FOUND');
         setEmbedUrl('NOT_FOUND');
@@ -751,12 +838,29 @@ const WatchPage = () => {
           finalUrl = `https://vidsrc.net/embed/tv/tt2250192/${parts[1]}/${parts[2]}`;
         } else if (id && (id.toString().includes('john-wick') || id.toString().includes('thanh-guom-diet-quy') || id.toString().includes('doraemon'))) {
           try {
+            const phimRes = await fetch(`https://phimapi.com/phim/${id}`);
+            const phimData = await phimRes.json();
+            const ep0 = phimData?.episodes?.[0]?.server_data?.[0];
+            if (ep0?.link_embed || ep0?.link_m3u8) {
+              setPlaybackSource(ep0.link_embed || '', ep0.link_m3u8 || '');
+              return;
+            }
+          } catch { /* fallback next */ }
+          try {
+            const ncRes = await fetch(`https://phim.nguonc.com/api/film/${id}`);
+            const ncData = await ncRes.json();
+            const ep0 = ncData?.movie?.episodes?.[0]?.items?.[0];
+            if (ep0?.embed || ep0?.m3u8) {
+              setPlaybackSource(ep0.embed || '', ep0.m3u8 || '');
+              return;
+            }
+          } catch { /* fallback next */ }
+          try {
             const ophimDetailRes = await fetch(`https://ophim1.com/v1/api/phim/${id}`);
             const ophimDetailData = await ophimDetailRes.json();
             const embedLink = ophimDetailData?.data?.item?.episodes?.[0]?.server_data?.[0]?.link_embed;
             if (embedLink) {
-              setEmbedBaseUrl(embedLink);
-              setEmbedUrl(applyResolutionToUrl(embedLink, resolution));
+              setPlaybackSource(embedLink);
               return;
             }
           } catch (e) {
@@ -769,27 +873,27 @@ const WatchPage = () => {
           const season = parseInt(parts[1].substring(1), 10);
           const episode = parseInt(parts[2].substring(2), 10);
 
-          let slug = '';
-          if (season === 1) slug = 'dai-chien-titan-phan-1-2013';
-          else if (season === 2) slug = 'dai-chien-titan-phan-2-2017';
-          else if (season === 3) slug = 'dai-chien-titan-phan-3';
-          else if (season === 4) slug = 'dai-chien-titan-phan-4';
-          else if (season === 5) slug = 'dai-chien-titan-phan-5';
-          else if (season === 6) slug = 'dai-chien-titan-phan-6';
+          let phimSlug = '';
+          if (season === 1) phimSlug = 'dai-chien-titan-phan-1';
+          else if (season === 2) phimSlug = 'dai-chien-titan-phan-2';
+          else if (season === 3) phimSlug = 'dai-chien-nguoi-khong-lo-phan-3';
+          else if (season === 4) phimSlug = 'dai-chien-nguoi-khong-lo-phan-4';
+          else if (season === 5) phimSlug = 'dai-chien-nguoi-khong-lo-phan-5';
+          else if (season === 6) phimSlug = 'dai-chien-nguoi-khong-lo-phan-6';
 
-          if (slug) {
+          if (phimSlug) {
             try {
-              const ophimDetailRes = await fetch(`https://ophim1.com/v1/api/phim/${slug}`);
-              const ophimDetailData = await ophimDetailRes.json();
-              const embedLink = ophimDetailData?.data?.item?.episodes?.[0]?.server_data?.[episode - 1]?.link_embed;
-              if (embedLink) {
-                setEmbedBaseUrl(embedLink);
-                setEmbedUrl(applyResolutionToUrl(embedLink, resolution));
+              const pRes = await fetch(`https://phimapi.com/phim/${phimSlug}`);
+              const pData = await pRes.json();
+              const serverData = pData?.episodes?.[0]?.server_data || [];
+              const epData = serverData[episode - 1] || serverData[0];
+              if (epData?.link_embed || epData?.link_m3u8) {
+                setDynamicEpisodes(serverData);
+                setSelectedEpisodeIndex(Math.min(episode - 1, Math.max(0, serverData.length - 1)));
+                setPlaybackSource(epData.link_embed || '', epData.link_m3u8 || '');
                 return;
               }
-            } catch (e) {
-              console.error("Lỗi khi lấy link AOT từ Ophim:", e);
-            }
+            } catch { /* fallback next */ }
           }
 
           finalUrl = `https://vidsrc.net/embed/tv/tt2560140/${season}/${episode}`;

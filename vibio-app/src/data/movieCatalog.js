@@ -51,6 +51,189 @@ export async function fetchPhimApiPage(url, { limit, signal } = {}) {
   };
 }
 
+export function stripVietnameseAccents(str = '') {
+  return String(str)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .trim();
+}
+
+function normalizeNguonCItems(rawData) {
+  const items = rawData?.items || [];
+  return items
+    .filter((item) => item && item.slug && item.name)
+    .map((item, idx) => {
+      const yearMatch = String(item.created || '').match(/\d{4}/);
+      const year = item.year || (yearMatch ? yearMatch[0] : '');
+      const ratingVal = (8.1 + ((item.slug?.length || idx) % 14) * 0.1).toFixed(1);
+      return {
+        id: `nc-${item.slug}`,
+        title: item.name + (year ? ` (${year})` : ''),
+        rawTitle: item.name,
+        subtitle: item.original_name || item.current_episode || 'Full HD',
+        image: resolvePosterUrl(item.poster_url || item.thumb_url),
+        rating: ratingVal,
+        badge: item.current_episode || item.quality || 'HD',
+        isNew: idx < 4
+      };
+    });
+}
+
+export async function fetchNguonCCatalog(url, { limit, signal } = {}) {
+  const res = await fetch(url, { signal });
+  if (!res.ok) {
+    throw new Error(`NguonC HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  const items = normalizeNguonCItems(data);
+  return typeof limit === 'number' ? items.slice(0, limit) : items;
+}
+
+export async function searchAllMovies(keyword, { page = 1, signal, extraLocal = [] } = {}) {
+  const q = String(keyword || '').trim();
+  if (!q) return { items: [], hasMore: false };
+
+  const normQ = stripVietnameseAccents(q);
+  const localPool = [...extraLocal, ...CURATED_MOVIES, ...CONAN_CURATED];
+  const localMatches =
+    page === 1
+      ? localPool.filter((m) => {
+          const hay = stripVietnameseAccents(
+            `${m.title || ''} ${m.rawTitle || ''} ${m.subtitle || ''} ${m.id || ''}`
+          );
+          return hay.includes(normQ);
+        })
+      : [];
+
+  const phimApiPage1Promise = fetchPhimApiPage(
+    `https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(q)}&page=${page}&limit=64`,
+    { signal }
+  ).catch(() => ({ items: [], pagination: null }));
+
+  const nguonCPromise = fetch(
+    `https://phim.nguonc.com/api/films/search?keyword=${encodeURIComponent(q)}&page=${page}`,
+    { signal }
+  )
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => normalizeNguonCItems(data))
+    .catch(() => []);
+
+  const [phimPage1, nguonCItems] = await Promise.all([phimApiPage1Promise, nguonCPromise]);
+
+  let phimItems = phimPage1.items || [];
+  const totalPages = Number(phimPage1.pagination?.totalPages || 1);
+
+  if (page === 1 && totalPages >= 2) {
+    try {
+      const phimPage2 = await fetchPhimApiPage(
+        `https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(q)}&page=2&limit=64`,
+        { signal }
+      );
+      phimItems = [...phimItems, ...(phimPage2.items || [])];
+    } catch {
+      /* ignore page 2 error */
+    }
+  }
+
+  let broadenedItems = [];
+  if (page === 1 && phimItems.length + nguonCItems.length < 4) {
+    const words = q.replace(/\b\d+\b/g, '').trim().split(/\s+/).filter(Boolean);
+    const shortQ = words.slice(0, 2).join(' ');
+    if (shortQ && shortQ.toLowerCase() !== q.toLowerCase() && shortQ.length >= 3) {
+      const [pShort, nShort] = await Promise.all([
+        fetchPhimApiCatalog(
+          `https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(shortQ)}&page=1&limit=24`,
+          { signal }
+        ).catch(() => []),
+        fetchNguonCCatalog(
+          `https://phim.nguonc.com/api/films/search?keyword=${encodeURIComponent(shortQ)}&page=1`,
+          { signal }
+        ).catch(() => [])
+      ]);
+      broadenedItems = [...pShort, ...nShort];
+    }
+  }
+
+  const seenIds = new Set();
+  const seenKeys = new Set();
+  const merged = [];
+
+  for (const item of [...localMatches, ...phimItems, ...nguonCItems, ...broadenedItems]) {
+    if (!item || !item.id) continue;
+    const itemId = String(item.id);
+    const normTitle = stripVietnameseAccents(item.rawTitle || item.title || '');
+    if (seenIds.has(itemId) || (normTitle && seenKeys.has(normTitle))) continue;
+    seenIds.add(itemId);
+    if (normTitle) seenKeys.add(normTitle);
+    merged.push(item);
+  }
+
+  const hasMore = (page === 1 ? totalPages > 2 : page < totalPages) || nguonCItems.length >= 10;
+  return { items: merged, hasMore };
+}
+
+export const WORLD_COUNTRIES = [
+  { slug: '', label: 'Tất cả quốc gia' },
+  { slug: 'au-my', label: 'Âu Mỹ' },
+  { slug: 'han-quoc', label: 'Hàn Quốc' },
+  { slug: 'trung-quoc', label: 'Trung Quốc' },
+  { slug: 'nhat-ban', label: 'Nhật Bản' },
+  { slug: 'viet-nam', label: 'Việt Nam' },
+  { slug: 'thai-lan', label: 'Thái Lan' },
+  { slug: 'an-do', label: 'Ấn Độ' },
+  { slug: 'anh', label: 'Anh' },
+  { slug: 'phap', label: 'Pháp' },
+  { slug: 'dai-loan', label: 'Đài Loan' },
+  { slug: 'hong-kong', label: 'Hồng Kông' },
+  { slug: 'duc', label: 'Đức' },
+  { slug: 'tay-ban-nha', label: 'Tây Ban Nha' },
+  { slug: 'nga', label: 'Nga' },
+  { slug: 'canada', label: 'Canada' },
+  { slug: 'uc', label: 'Úc' },
+  { slug: 'y', label: 'Ý' },
+  { slug: 'indonesia', label: 'Indonesia' },
+  { slug: 'philippines', label: 'Philippines' },
+  { slug: 'tho-nhi-ky', label: 'Thổ Nhĩ Kỳ' },
+  { slug: 'brazil', label: 'Brazil' },
+  { slug: 'mexico', label: 'Mexico' },
+  { slug: 'thuy-dien', label: 'Thụy Điển' },
+  { slug: 'na-uy', label: 'Na Uy' },
+  { slug: 'dan-mach', label: 'Đan Mạch' },
+  { slug: 'ha-lan', label: 'Hà Lan' },
+  { slug: 'quoc-gia-khac', label: 'Quốc gia khác' }
+];
+
+export const WORLD_GENRES = [
+  { slug: '', label: 'Theo danh mục' },
+  { slug: '__trending__', label: 'Đang Trending Hot' },
+  { slug: 'hanh-dong', label: 'Hành Động' },
+  { slug: 'vien-tuong', label: 'Viễn Tưởng' },
+  { slug: 'kinh-di', label: 'Kinh Dị' },
+  { slug: 'tinh-cam', label: 'Tình Cảm' },
+  { slug: 'hai-huoc', label: 'Hài Hước' },
+  { slug: 'tam-ly', label: 'Tâm Lý' },
+  { slug: 'hinh-su', label: 'Hình Sự' },
+  { slug: 'phieu-luu', label: 'Phiêu Lưu' },
+  { slug: 'co-trang', label: 'Cổ Trang' },
+  { slug: 'vo-thuat', label: 'Võ Thuật' },
+  { slug: 'bi-an', label: 'Bí Ẩn' },
+  { slug: 'khoa-hoc', label: 'Khoa Học' },
+  { slug: 'chien-tranh', label: 'Chiến Tranh' },
+  { slug: 'than-thoai', label: 'Thần Thoại' },
+  { slug: 'gia-dinh', label: 'Gia Đình' },
+  { slug: 'hoc-duong', label: 'Học Đường' },
+  { slug: 'chinh-kich', label: 'Chính Kịch' },
+  { slug: 'lich-su', label: 'Lịch Sử' },
+  { slug: 'am-nhac', label: 'Âm Nhạc' },
+  { slug: 'tai-lieu', label: 'Tài Liệu' },
+  { slug: 'kinh-dien', label: 'Kinh Điển' },
+  { slug: 'the-thao', label: 'Thể Thao' },
+  { slug: 'tre-em', label: 'Trẻ Em' }
+];
+
 export const CURATED_MOVIES = [
   {
     id: '1',

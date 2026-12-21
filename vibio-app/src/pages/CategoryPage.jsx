@@ -1,36 +1,75 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
-import { Play, Star, Search, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Play, Star, Search, ChevronLeft, ChevronRight, X, Globe, Flame } from 'lucide-react';
 import {
   CURATED_MOVIES,
   CONAN_CURATED,
+  WORLD_COUNTRIES,
+  WORLD_GENRES,
   fetchPhimApiCatalog,
-  fetchPhimApiPage
+  fetchPhimApiPage,
+  fetchNguonCCatalog,
+  searchAllMovies,
+  stripVietnameseAccents
 } from '../data/movieCatalog';
 import './HomePage.css';
 import './WatchPage.css';
 
-function getCategoryEndpoint(title, page) {
+function getCategoryEndpoint(title, page, country = '', genre = '') {
+  const params = new URLSearchParams({ page: String(page), limit: '64' });
+
+  if (genre === '__trending__') {
+    if (country) {
+      return `https://phimapi.com/v1/api/quoc-gia/${country}?${params.toString()}`;
+    }
+    return `https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${page}`;
+  }
+
+  let basePath = '';
   switch (title) {
     case 'Galaxy Play':
-      return `https://phimapi.com/v1/api/quoc-gia/viet-nam?page=${page}&limit=30`;
-    case 'Phim Xu Hướng':
-      return `https://phimapi.com/danh-sach/phim-moi-cap-nhat?page=${page}`;
+      basePath = country ? `/v1/api/quoc-gia/${country}` : '/v1/api/quoc-gia/viet-nam';
+      break;
     case 'Phim Hành Động':
-      return `https://phimapi.com/v1/api/the-loai/hanh-dong?page=${page}&limit=30`;
+      basePath = '/v1/api/the-loai/hanh-dong';
+      break;
     case 'Phim Bộ':
-      return `https://phimapi.com/v1/api/danh-sach/phim-bo?page=${page}&limit=30`;
+      basePath = '/v1/api/danh-sach/phim-bo';
+      break;
     case 'Phim Điện Ảnh':
-      return `https://phimapi.com/v1/api/danh-sach/phim-le?page=${page}&limit=30`;
+      basePath = '/v1/api/danh-sach/phim-le';
+      break;
     case 'Truyền hình':
-      return `https://phimapi.com/v1/api/danh-sach/tv-shows?page=${page}&limit=30`;
+      basePath = '/v1/api/danh-sach/tv-shows';
+      break;
     case 'HBO GO':
-      return `https://phimapi.com/v1/api/the-loai/vien-tuong?page=${page}&limit=30`;
+      basePath = '/v1/api/the-loai/vien-tuong';
+      break;
     case 'Thiếu nhi':
-      return `https://phimapi.com/v1/api/danh-sach/hoat-hinh?page=${page}&limit=30`;
+      basePath = '/v1/api/danh-sach/hoat-hinh';
+      break;
+    case 'Phim Xu Hướng':
+    case 'Phim Toàn Thế Giới':
     default:
-      return `https://phimapi.com/danh-sach/phim-moi-cap-nhat?page=${page}`;
+      if (genre) {
+        basePath = `/v1/api/the-loai/${genre}`;
+      } else if (country) {
+        basePath = `/v1/api/quoc-gia/${country}`;
+      } else {
+        return `https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${page}`;
+      }
   }
+
+  if (country && !basePath.includes('/quoc-gia/')) {
+    params.set('country', country);
+  }
+  if (genre && !basePath.includes('/the-loai/')) {
+    params.set('category', genre);
+  } else if (genre && basePath.includes('/the-loai/')) {
+    basePath = `/v1/api/the-loai/${genre}`;
+  }
+
+  return `https://phimapi.com${basePath}?${params.toString()}`;
 }
 
 function getCuratedForCategory(title) {
@@ -82,6 +121,9 @@ function getCuratedForCategory(title) {
       ...CONAN_CURATED
     ];
   }
+  if (title === 'Phim Xu Hướng' || title === 'Phim Toàn Thế Giới') {
+    return CURATED_MOVIES;
+  }
   return [];
 }
 
@@ -92,51 +134,80 @@ const CategoryPage = ({ title }) => {
   const location = useLocation();
   const storagePageKey = `vibio_cat_page:${title}`;
   const urlPageRaw = searchParams.get('page');
+  const urlCountry = searchParams.get('country') || '';
+  const urlGenre = searchParams.get('genre') || '';
+  const urlSearchQuery = searchParams.get('q') || '';
   const savedPageRaw = typeof window !== 'undefined' ? sessionStorage.getItem(storagePageKey) : null;
   const parsedUrlPage = urlPageRaw ? parseInt(urlPageRaw, 10) : NaN;
   const parsedSavedPage = savedPageRaw ? parseInt(savedPageRaw, 10) : NaN;
   const page =
     !Number.isNaN(parsedUrlPage) && parsedUrlPage >= 1
       ? parsedUrlPage
-      : (!Number.isNaN(parsedSavedPage) && parsedSavedPage >= 1 ? parsedSavedPage : 1);
+      : (!Number.isNaN(parsedSavedPage) && parsedSavedPage >= 1 && !urlCountry && !urlGenre ? parsedSavedPage : 1);
 
   const [totalPages, setTotalPages] = useState(1);
   const [jumpInput, setJumpInput] = useState('');
-  const [filterText, setFilterText] = useState('');
+  const [filterText, setFilterText] = useState(urlSearchQuery);
   const [dynamicMovies, setDynamicMovies] = useState([]);
+  const [trendingMovies, setTrendingMovies] = useState([]);
   const [loadingDynamic, setLoadingDynamic] = useState(false);
   const [searchMovies, setSearchMovies] = useState([]);
   const [loadingSearch, setLoadingSearch] = useState(false);
-  const currentRoute = `${location.pathname}${page > 1 ? `?page=${page}` : ''}`;
+  const [searchHasMore, setSearchHasMore] = useState(false);
+  const [searchNextPage, setSearchNextPage] = useState(2);
+  const currentParams = new URLSearchParams();
+  if (page > 1) currentParams.set('page', String(page));
+  if (urlCountry) currentParams.set('country', urlCountry);
+  if (urlGenre) currentParams.set('genre', urlGenre);
+  const currentQuery = currentParams.toString();
+  const currentRoute = `${location.pathname}${currentQuery ? `?${currentQuery}` : ''}`;
   const scrollRestoredRef = useRef(false);
 
   useEffect(() => {
     setTotalPages(1);
     setJumpInput('');
-    setFilterText('');
+    setFilterText(urlSearchQuery);
     scrollRestoredRef.current = false;
-  }, [title]);
+  }, [title, urlSearchQuery]);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !urlCountry && !urlGenre) {
       sessionStorage.setItem(storagePageKey, String(page));
     }
-    if (!urlPageRaw && page > 1) {
+    if (!urlPageRaw && page > 1 && !urlCountry && !urlGenre) {
       setSearchParams({ page: String(page) }, { replace: true });
     }
     scrollRestoredRef.current = false;
-  }, [page, storagePageKey, urlPageRaw, setSearchParams]);
+  }, [page, storagePageKey, urlPageRaw, urlCountry, urlGenre, setSearchParams]);
 
   useEffect(() => {
     if (title === 'TV Show') return;
 
     const controller = new AbortController();
-    const url = getCategoryEndpoint(title, page);
+    const url = getCategoryEndpoint(title, page, urlCountry, urlGenre);
+    const shouldBlendTrending =
+      !urlCountry && !urlGenre && !url.includes('phim-moi-cap-nhat');
     setLoadingDynamic(true);
 
-    fetchPhimApiPage(url, { signal: controller.signal })
-      .then(({ items, pagination }) => {
+    const primaryPromise = fetchPhimApiPage(url, { signal: controller.signal });
+    const trendingPromise = shouldBlendTrending
+      ? fetchPhimApiCatalog(`https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${page}`, {
+          signal: controller.signal
+        }).catch(() => [])
+      : Promise.resolve([]);
+    const nguoncPromise = shouldBlendTrending
+      ? fetchNguonCCatalog(`https://phim.nguonc.com/api/films/phim-moi-cap-nhat?page=${page}`, {
+          signal: controller.signal
+        }).catch(() => [])
+      : Promise.resolve([]);
+
+    Promise.all([primaryPromise, trendingPromise, nguoncPromise])
+      .then(([{ items, pagination }, trendItems, nguoncItems]) => {
         setDynamicMovies(items);
+        setTrendingMovies([
+          ...trendItems.map((t) => ({ ...t, badge: t.badge || 'Trending' })),
+          ...nguoncItems
+        ]);
         if (pagination?.totalPages && Number(pagination.totalPages) >= 1) {
           setTotalPages(Number(pagination.totalPages));
         } else if (items.length > 0) {
@@ -147,17 +218,20 @@ const CategoryPage = ({ title }) => {
         if (err.name !== 'AbortError') {
           console.error('Error fetching dynamic movies:', err);
           setDynamicMovies([]);
+          setTrendingMovies([]);
         }
       })
       .finally(() => setLoadingDynamic(false));
 
     return () => controller.abort();
-  }, [title, page]);
+  }, [title, page, urlCountry, urlGenre]);
 
   useEffect(() => {
     const q = filterText.trim();
     if (!q || title === 'TV Show') {
       setSearchMovies([]);
+      setSearchHasMore(false);
+      setSearchNextPage(2);
       setLoadingSearch(false);
       return;
     }
@@ -165,19 +239,25 @@ const CategoryPage = ({ title }) => {
     const controller = new AbortController();
     setLoadingSearch(true);
     const timer = setTimeout(() => {
-      fetchPhimApiCatalog(
-        `https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(q)}&limit=30`,
-        { signal: controller.signal }
-      )
-        .then((items) => setSearchMovies(items))
+      searchAllMovies(q, {
+        page: 1,
+        signal: controller.signal,
+        extraLocal: getCuratedForCategory(title)
+      })
+        .then(({ items, hasMore }) => {
+          setSearchMovies(items);
+          setSearchHasMore(hasMore);
+          setSearchNextPage(3);
+        })
         .catch((err) => {
           if (err.name !== 'AbortError') {
             console.error('Error searching movies:', err);
             setSearchMovies([]);
+            setSearchHasMore(false);
           }
         })
         .finally(() => setLoadingSearch(false));
-    }, 300);
+    }, 280);
 
     return () => {
       clearTimeout(timer);
@@ -185,12 +265,40 @@ const CategoryPage = ({ title }) => {
     };
   }, [filterText, title]);
 
+  const handleLoadMoreSearch = () => {
+    const q = filterText.trim();
+    if (!q || loadingSearch || !searchHasMore) return;
+    setLoadingSearch(true);
+    searchAllMovies(q, { page: searchNextPage })
+      .then(({ items, hasMore }) => {
+        setSearchMovies((prev) => {
+          const seenIds = new Set(prev.map((m) => String(m.id)));
+          const seenTitles = new Set(prev.map((m) => stripVietnameseAccents(m.rawTitle || m.title || '')));
+          const merged = [...prev];
+          for (const item of items) {
+            const itemId = String(item.id);
+            const norm = stripVietnameseAccents(item.rawTitle || item.title || '');
+            if (!seenIds.has(itemId) && (!norm || !seenTitles.has(norm))) {
+              seenIds.add(itemId);
+              if (norm) seenTitles.add(norm);
+              merged.push(item);
+            }
+          }
+          return merged;
+        });
+        setSearchHasMore(hasMore);
+        setSearchNextPage((p) => p + 1);
+      })
+      .catch((err) => console.error('Error loading more search results:', err))
+      .finally(() => setLoadingSearch(false));
+  };
+
   /* Auto-unmute video nền khi user tương tác */
   useEffect(() => {
     const unmute = () => {
       if (bgVideoRef.current) {
         bgVideoRef.current.muted = false;
-        bgVideoRef.current.play().catch(() => {});
+        bgVideoRef.current.play().catch(() => { });
       }
       document.removeEventListener('click', unmute);
       document.removeEventListener('keydown', unmute);
@@ -220,11 +328,11 @@ const CategoryPage = ({ title }) => {
       };
     });
   } else {
-    const curated = page === 1 ? getCuratedForCategory(title) : [];
+    const curated = page === 1 && !urlCountry && !urlGenre ? getCuratedForCategory(title) : [];
     const seenIds = new Set(curated.map((m) => String(m.id)));
     const seenTitles = new Set(curated.map((m) => (m.rawTitle || m.title).toLowerCase()));
     const combined = [...curated];
-    for (const item of dynamicMovies) {
+    for (const item of [...dynamicMovies, ...trendingMovies]) {
       const itemId = String(item.id);
       const itemTitle = (item.rawTitle || item.title).toLowerCase();
       if (!seenIds.has(itemId) && !seenTitles.has(itemTitle)) {
@@ -236,45 +344,55 @@ const CategoryPage = ({ title }) => {
     movies = combined;
   }
 
-  const normalizedFilter = filterText.trim().toLowerCase();
+  const normalizedFilter = stripVietnameseAccents(filterText);
   let visibleMovies = movies;
   if (normalizedFilter) {
     const categoryCurated = title === 'TV Show' ? movies : getCuratedForCategory(title);
-    const allPool = [...categoryCurated, ...CURATED_MOVIES, ...dynamicMovies, ...searchMovies];
+    const localMatchPool = [...categoryCurated, ...CURATED_MOVIES, ...dynamicMovies, ...trendingMovies].filter((m) => {
+      const hay = stripVietnameseAccents(`${m.title || ''} ${m.rawTitle || ''} ${m.subtitle || ''} ${m.id || ''}`);
+      return hay.includes(normalizedFilter);
+    });
+    const allPool = [...localMatchPool, ...searchMovies];
     const filteredIds = new Set();
     const filteredTitles = new Set();
     visibleMovies = [];
 
     for (const m of allPool) {
-      const mTitle = (m.title || '').toLowerCase();
-      const mRaw = (m.rawTitle || '').toLowerCase();
-      const mSub = (m.subtitle || '').toLowerCase();
-      const matches =
-        mTitle.includes(normalizedFilter) ||
-        mRaw.includes(normalizedFilter) ||
-        mSub.includes(normalizedFilter) ||
-        searchMovies.some((sm) => String(sm.id) === String(m.id));
-      if (!matches) continue;
-
+      if (!m || !m.id) continue;
       const mId = String(m.id);
-      const keyTitle = (m.rawTitle || m.title || '').toLowerCase();
-      if (!filteredIds.has(mId) && !filteredTitles.has(keyTitle)) {
+      const keyTitle = stripVietnameseAccents(m.rawTitle || m.title || '');
+      if (!filteredIds.has(mId) && (!keyTitle || !filteredTitles.has(keyTitle))) {
         filteredIds.add(mId);
-        filteredTitles.add(keyTitle);
+        if (keyTitle) filteredTitles.add(keyTitle);
         visibleMovies.push(m);
       }
     }
   }
+
+  const updateCategoryQuery = ({ nextPage = 1, nextCountry = urlCountry, nextGenre = urlGenre }) => {
+    const nextParams = {};
+    if (nextPage > 1) nextParams.page = String(nextPage);
+    if (nextCountry) nextParams.country = nextCountry;
+    if (nextGenre) nextParams.genre = nextGenre;
+    if (typeof window !== 'undefined' && !nextCountry && !nextGenre) {
+      sessionStorage.setItem(storagePageKey, String(nextPage));
+    }
+    setSearchParams(nextParams);
+  };
 
   const goToPage = (targetPage) => {
     const safeTotal = Math.max(1, totalPages || 1, page);
     const clamped = Math.min(Math.max(1, targetPage), safeTotal);
     if (clamped === page) return;
     if (typeof window !== 'undefined') {
-      sessionStorage.setItem(storagePageKey, String(clamped));
-      sessionStorage.removeItem(`vibio_scroll:${location.pathname}${clamped > 1 ? `?page=${clamped}` : ''}`);
+      const q = new URLSearchParams();
+      if (clamped > 1) q.set('page', String(clamped));
+      if (urlCountry) q.set('country', urlCountry);
+      if (urlGenre) q.set('genre', urlGenre);
+      const qs = q.toString();
+      sessionStorage.removeItem(`vibio_scroll:${location.pathname}${qs ? `?${qs}` : ''}`);
     }
-    setSearchParams(clamped > 1 ? { page: String(clamped) } : {});
+    updateCategoryQuery({ nextPage: clamped });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -353,25 +471,63 @@ const CategoryPage = ({ title }) => {
               : `${visibleMovies.length} phim • Trang ${page}${totalPages > 1 ? ` / ${totalPages}` : ''}`}
           </span>
           <div style={{ flex: 1 }} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: '999px', padding: '6px 14px' }}>
-            <Search size={16} color="rgba(255,255,255,0.65)" />
-            <input
-              type="text"
-              value={filterText}
-              onChange={(e) => setFilterText(e.target.value)}
-              placeholder="Lọc nhanh phim..."
-              style={{ background: 'transparent', color: '#fff', fontSize: '0.9rem', width: '180px' }}
-            />
-            {filterText && (
-              <button
-                type="button"
-                onClick={() => setFilterText('')}
-                aria-label="Xóa từ khóa lọc"
-                style={{ background: 'transparent', color: 'rgba(255,255,255,0.65)', display: 'flex', alignItems: 'center' }}
-              >
-                <X size={15} />
-              </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+            {title !== 'TV Show' && (
+              <>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: '999px', padding: '6px 12px' }}>
+                  <Globe size={15} color="#00d23a" />
+                  <select
+                    value={urlCountry}
+                    onChange={(e) => updateCategoryQuery({ nextPage: 1, nextCountry: e.target.value })}
+                    aria-label="Lọc theo quốc gia"
+                    style={{ background: 'transparent', color: '#fff', fontSize: '0.86rem', border: 'none', outline: 'none', cursor: 'pointer' }}
+                  >
+                    {WORLD_COUNTRIES.map((c) => (
+                      <option key={c.slug || 'all'} value={c.slug} style={{ background: '#141418', color: '#fff' }}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: '999px', padding: '6px 12px' }}>
+                  <Flame size={15} color="#ff4d4d" />
+                  <select
+                    value={urlGenre}
+                    onChange={(e) => updateCategoryQuery({ nextPage: 1, nextGenre: e.target.value })}
+                    aria-label="Lọc theo thể loại"
+                    style={{ background: 'transparent', color: '#fff', fontSize: '0.86rem', border: 'none', outline: 'none', cursor: 'pointer' }}
+                  >
+                    {WORLD_GENRES.map((g) => (
+                      <option key={g.slug || 'default'} value={g.slug} style={{ background: '#141418', color: '#fff' }}>
+                        {g.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
             )}
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: '999px', padding: '6px 14px' }}>
+              <Search size={16} color="rgba(255,255,255,0.65)" />
+              <input
+                type="text"
+                value={filterText}
+                onChange={(e) => setFilterText(e.target.value)}
+                placeholder="Lọc nhanh phim..."
+                style={{ background: 'transparent', color: '#fff', fontSize: '0.9rem', width: '180px' }}
+              />
+              {filterText && (
+                <button
+                  type="button"
+                  onClick={() => setFilterText('')}
+                  aria-label="Xóa từ khóa lọc"
+                  style={{ background: 'transparent', color: 'rgba(255,255,255,0.65)', display: 'flex', alignItems: 'center' }}
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -382,83 +538,83 @@ const CategoryPage = ({ title }) => {
         }}>
           {(loadingDynamic || loadingSearch) && visibleMovies.length === 0
             ? Array.from({ length: 12 }).map((_, idx) => (
-                <div className="home-movie-card--skeleton" key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <div className="home-movie-poster" />
-                  <div className="skeleton-line" />
-                  <div className="skeleton-line skeleton-line--short" />
-                </div>
-              ))
+              <div className="home-movie-card--skeleton" key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <div className="home-movie-poster" />
+                <div className="skeleton-line" />
+                <div className="skeleton-line skeleton-line--short" />
+              </div>
+            ))
             : visibleMovies.map((movie) => (
-                <Link
-                  to={movie.to || `/watch/${movie.id}`}
-                  state={{ movie, returnTo: currentRoute }}
-                  onClick={() => {
-                    sessionStorage.setItem(`vibio_scroll:${currentRoute}`, String(window.scrollY));
-                    sessionStorage.setItem(
-                      'vibio_watch_return',
-                      JSON.stringify({ id: String(movie.id), returnTo: currentRoute })
-                    );
-                    const compactPlaylist = visibleMovies
-                      .filter((m) => m && m.id && !String(m.id).startsWith('ongtrum-'))
-                      .slice(0, 40)
-                      .map((m) => ({
-                        id: m.id,
-                        title: m.title,
-                        rawTitle: m.rawTitle || '',
-                        image: m.image || '',
-                        to: m.to || ''
-                      }));
-                    sessionStorage.setItem('vibio_active_playlist', JSON.stringify(compactPlaylist));
-                  }}
-                  key={movie.id}
-                  style={{ position: 'relative', cursor: 'pointer', transition: 'transform 0.3s', textDecoration: 'none', color: 'inherit' }}
-                  className="movie-card"
-                >
-                  <div style={{ position: 'relative', overflow: 'hidden', borderRadius: '10px', aspectRatio: '2/3', background: '#16161d' }}>
-                    <img
-                      src={movie.image}
-                      alt={movie.title}
-                      loading="lazy"
-                      onError={(e) => {
-                        e.currentTarget.src = '/bg-posters.png';
-                      }}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                    <div
-                      style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width: '100%',
-                        height: '100%',
-                        background: 'rgba(0,0,0,0.5)',
-                        opacity: 0,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'opacity 0.2s'
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.opacity = 1; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.opacity = 0; }}
-                    >
-                      <div style={{ background: '#00d23a', borderRadius: '50%', padding: '15px' }}>
-                        <Play size={24} fill="#000" color="#000" />
-                      </div>
-                    </div>
-                    {(movie.isNew || movie.badge) && (
-                      <div style={{ position: 'absolute', top: '10px', left: '10px', background: '#e50914', color: 'white', padding: '2px 8px', borderRadius: '4px', fontSize: '0.72rem', fontWeight: 'bold' }}>
-                        {movie.badge || 'MỚI'}
-                      </div>
-                    )}
-                  </div>
-                  <div style={{ marginTop: '0.75rem' }}>
-                    <h3 style={{ fontSize: '0.98rem', fontWeight: '600', marginBottom: '0.25rem' }}>{movie.title}</h3>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#ffb400', fontSize: '0.85rem' }}>
-                      <Star size={14} fill="currentColor" /> {movie.rating}
+              <Link
+                to={movie.to || `/watch/${movie.id}`}
+                state={{ movie, returnTo: currentRoute }}
+                onClick={() => {
+                  sessionStorage.setItem(`vibio_scroll:${currentRoute}`, String(window.scrollY));
+                  sessionStorage.setItem(
+                    'vibio_watch_return',
+                    JSON.stringify({ id: String(movie.id), returnTo: currentRoute })
+                  );
+                  const compactPlaylist = visibleMovies
+                    .filter((m) => m && m.id && !String(m.id).startsWith('ongtrum-'))
+                    .slice(0, 40)
+                    .map((m) => ({
+                      id: m.id,
+                      title: m.title,
+                      rawTitle: m.rawTitle || '',
+                      image: m.image || '',
+                      to: m.to || ''
+                    }));
+                  sessionStorage.setItem('vibio_active_playlist', JSON.stringify(compactPlaylist));
+                }}
+                key={movie.id}
+                style={{ position: 'relative', cursor: 'pointer', transition: 'transform 0.3s', textDecoration: 'none', color: 'inherit' }}
+                className="movie-card"
+              >
+                <div style={{ position: 'relative', overflow: 'hidden', borderRadius: '10px', aspectRatio: '2/3', background: '#16161d' }}>
+                  <img
+                    src={movie.image}
+                    alt={movie.title}
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.src = '/bg-posters.png';
+                    }}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      height: '100%',
+                      background: 'rgba(0,0,0,0.5)',
+                      opacity: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'opacity 0.2s'
+                    }}
+                    onMouseEnter={(e) => { e.currentTarget.style.opacity = 1; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.opacity = 0; }}
+                  >
+                    <div style={{ background: '#00d23a', borderRadius: '50%', padding: '15px' }}>
+                      <Play size={24} fill="#000" color="#000" />
                     </div>
                   </div>
-                </Link>
-              ))}
+                  {(movie.isNew || movie.badge) && (
+                    <div style={{ position: 'absolute', top: '10px', left: '10px', background: '#e50914', color: 'white', padding: '2px 8px', borderRadius: '4px', fontSize: '0.72rem', fontWeight: 'bold' }}>
+                      {movie.badge || 'MỚI'}
+                    </div>
+                  )}
+                </div>
+                <div style={{ marginTop: '0.75rem' }}>
+                  <h3 style={{ fontSize: '0.98rem', fontWeight: '600', marginBottom: '0.25rem' }}>{movie.title}</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#ffb400', fontSize: '0.85rem' }}>
+                    <Star size={14} fill="currentColor" /> {movie.rating}
+                  </div>
+                </div>
+              </Link>
+            ))}
         </div>
 
         {!loadingDynamic && !loadingSearch && visibleMovies.length === 0 && (
@@ -485,6 +641,27 @@ const CategoryPage = ({ title }) => {
                 {normalizedFilter ? 'Xóa bộ lọc' : 'Quay về Trang 1'}
               </button>
             )}
+          </div>
+        )}
+
+        {normalizedFilter && searchHasMore && (
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: '2.5rem' }}>
+            <button
+              type="button"
+              disabled={loadingSearch}
+              onClick={handleLoadMoreSearch}
+              style={{
+                padding: '12px 26px',
+                borderRadius: '999px',
+                background: 'linear-gradient(135deg, #e50914, #ff3b30)',
+                color: '#fff',
+                fontWeight: 700,
+                fontSize: '0.95rem',
+                cursor: loadingSearch ? 'wait' : 'pointer'
+              }}
+            >
+              {loadingSearch ? 'Đang tải thêm phim...' : 'Tải thêm kết quả tìm kiếm'}
+            </button>
           </div>
         )}
 

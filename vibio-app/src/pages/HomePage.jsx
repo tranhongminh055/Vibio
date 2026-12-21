@@ -18,51 +18,128 @@ import {
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
-import { CURATED_MOVIES, fetchPhimApiCatalog } from '../data/movieCatalog';
+import {
+  CURATED_MOVIES,
+  fetchPhimApiCatalog,
+  fetchNguonCCatalog,
+  searchAllMovies,
+  stripVietnameseAccents
+} from '../data/movieCatalog';
 import './HomePage.css';
 
 const HOME_ROW_CONFIGS = [
   {
-    key: 'latest',
-    title: 'Mới Cập Nhật Hôm Nay',
+    key: 'trending-1',
+    title: 'Đang Trending Toàn Cầu Hôm Nay',
     seeAll: '/tv-shows',
-    url: 'https://phimapi.com/danh-sach/phim-moi-cap-nhat?page=1',
-    limit: 20
+    url: 'https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=1',
+    limit: 24
+  },
+  {
+    key: 'trending-2',
+    title: 'Phim Hot Đề Xuất Toàn Thế Giới',
+    seeAll: '/world',
+    url: 'https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=2',
+    limit: 24
+  },
+  {
+    key: 'us-uk',
+    title: 'Phim Âu Mỹ & Hollywood Bom Tấn',
+    seeAll: '/world?country=au-my',
+    url: 'https://phimapi.com/v1/api/quoc-gia/au-my?limit=36',
+    limit: 36
+  },
+  {
+    key: 'korea',
+    title: 'Phim Hàn Quốc & K-Drama Hot',
+    seeAll: '/world?country=han-quoc',
+    url: 'https://phimapi.com/v1/api/quoc-gia/han-quoc?limit=36',
+    limit: 36
+  },
+  {
+    key: 'china',
+    title: 'Phim Trung Quốc & Cổ Trang',
+    seeAll: '/world?country=trung-quoc',
+    url: 'https://phimapi.com/v1/api/quoc-gia/trung-quoc?limit=36',
+    limit: 36
+  },
+  {
+    key: 'japan',
+    title: 'Phim Nhật Bản & Thế Giới Anime',
+    seeAll: '/world?country=nhat-ban',
+    url: 'https://phimapi.com/v1/api/quoc-gia/nhat-ban?limit=36',
+    limit: 36
   },
   {
     key: 'movies',
     title: 'Phim Điện Ảnh Tuyển Chọn',
     seeAll: '/movies',
-    url: 'https://phimapi.com/v1/api/danh-sach/phim-le?limit=20',
-    limit: 20
+    url: 'https://phimapi.com/v1/api/danh-sach/phim-le?limit=36',
+    limit: 36
   },
   {
     key: 'series',
     title: 'Phim Bộ Đang Hot',
     seeAll: '/series',
-    url: 'https://phimapi.com/v1/api/danh-sach/phim-bo?limit=20',
-    limit: 20
+    url: 'https://phimapi.com/v1/api/danh-sach/phim-bo?limit=36',
+    limit: 36
   },
   {
     key: 'anime',
-    title: 'Anime & Hoạt Hình',
+    title: 'Hoạt Hình & Thiếu Nhi Toàn Cầu',
     seeAll: '/kids',
-    url: 'https://phimapi.com/v1/api/danh-sach/hoat-hinh?limit=20',
-    limit: 20
+    url: 'https://phimapi.com/v1/api/danh-sach/hoat-hinh?limit=36',
+    limit: 36
   },
   {
     key: 'vietnam',
     title: 'Phim Việt & Galaxy Play',
     seeAll: '/galaxy',
-    url: 'https://phimapi.com/v1/api/quoc-gia/viet-nam?limit=20',
-    limit: 20
+    url: 'https://phimapi.com/v1/api/quoc-gia/viet-nam?limit=36',
+    limit: 36
+  },
+  {
+    key: 'thailand',
+    title: 'Phim Thái Lan Tuyển Chọn',
+    seeAll: '/world?country=thai-lan',
+    url: 'https://phimapi.com/v1/api/quoc-gia/thai-lan?limit=36',
+    limit: 36
+  },
+  {
+    key: 'uk-europe',
+    title: 'Phim Anh & Châu Âu',
+    seeAll: '/world?country=anh',
+    url: 'https://phimapi.com/v1/api/quoc-gia/anh?limit=36',
+    limit: 36
+  },
+  {
+    key: 'action',
+    title: 'Hành Động & Võ Thuật Nghẹt Thở',
+    seeAll: '/events',
+    url: 'https://phimapi.com/v1/api/the-loai/hanh-dong?limit=36',
+    limit: 36
+  },
+  {
+    key: 'scifi',
+    title: 'Khoa Học Viễn Tưởng & HBO GO',
+    seeAll: '/hbo',
+    url: 'https://phimapi.com/v1/api/the-loai/vien-tuong?limit=36',
+    limit: 36
   },
   {
     key: 'horror',
     title: 'Kinh Dị & Giật Gân',
-    seeAll: '/hbo',
-    url: 'https://phimapi.com/v1/api/the-loai/kinh-di?limit=20',
-    limit: 20
+    seeAll: '/world?genre=kinh-di',
+    url: 'https://phimapi.com/v1/api/the-loai/kinh-di?limit=36',
+    limit: 36
+  },
+  {
+    key: 'nguonc-global',
+    title: 'Kho Phim Tổng Hợp Toàn Cầu (NguonC)',
+    seeAll: '/world',
+    source: 'nguonc',
+    url: 'https://phim.nguonc.com/api/films/phim-moi-cap-nhat?page=1',
+    limit: 10
   }
 ];
 
@@ -89,32 +166,40 @@ const HomePage = () => {
     el.scrollBy({ left: direction * offset, behavior: 'smooth' });
   };
 
-  /* Tải nhiều danh sách phim cho trang chủ */
+  /* Tải nhiều danh sách phim toàn thế giới cho trang chủ (cập nhật dần từng hàng) */
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
 
     async function loadCatalog() {
       setRowsLoading(true);
-      const entries = await Promise.all(
+      await Promise.all(
         HOME_ROW_CONFIGS.map(async (cfg) => {
           try {
-            const items = await fetchPhimApiCatalog(cfg.url, {
-              limit: cfg.limit,
-              signal: controller.signal
-            });
-            return [cfg.key, items];
+            const items = cfg.source === 'nguonc'
+              ? await fetchNguonCCatalog(cfg.url, {
+                  limit: cfg.limit,
+                  signal: controller.signal
+                })
+              : await fetchPhimApiCatalog(cfg.url, {
+                  limit: cfg.limit,
+                  signal: controller.signal
+                });
+            if (active) {
+              setRowsData((prev) => ({ ...prev, [cfg.key]: items }));
+            }
           } catch (err) {
             if (err.name !== 'AbortError') {
               console.error(`Lỗi tải mục ${cfg.key}:`, err);
             }
-            return [cfg.key, []];
+            if (active) {
+              setRowsData((prev) => ({ ...prev, [cfg.key]: [] }));
+            }
           }
         })
       );
 
       if (active) {
-        setRowsData(Object.fromEntries(entries));
         setRowsLoading(false);
       }
     }
@@ -126,7 +211,7 @@ const HomePage = () => {
     };
   }, []);
 
-  /* Tìm kiếm trực tiếp trên kho phim nội bộ + PhimAPI */
+  /* Tìm kiếm trực tiếp trên kho phim nội bộ + PhimAPI + NguonC */
   useEffect(() => {
     const q = searchQuery.trim();
     if (!q) {
@@ -135,9 +220,9 @@ const HomePage = () => {
       return;
     }
 
-    const lower = q.toLowerCase();
+    const normQ = stripVietnameseAccents(q);
     const localMatches = CURATED_MOVIES.filter((m) =>
-      m.title.toLowerCase().includes(lower) || m.subtitle.toLowerCase().includes(lower)
+      stripVietnameseAccents(`${m.title || ''} ${m.rawTitle || ''} ${m.subtitle || ''}`).includes(normQ)
     );
     setSearchResults(localMatches);
     setIsSearching(true);
@@ -145,19 +230,8 @@ const HomePage = () => {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const apiMatches = await fetchPhimApiCatalog(
-          `https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(q)}&limit=10`,
-          { signal: controller.signal }
-        );
-        const merged = [...localMatches];
-        const seen = new Set(merged.map((m) => m.title.toLowerCase()));
-        for (const item of apiMatches) {
-          if (!seen.has(item.title.toLowerCase())) {
-            seen.add(item.title.toLowerCase());
-            merged.push(item);
-          }
-        }
-        setSearchResults(merged.slice(0, 12));
+        const { items } = await searchAllMovies(q, { signal: controller.signal });
+        setSearchResults(items.slice(0, 24));
       } catch (err) {
         if (err.name !== 'AbortError') {
           console.error('Lỗi tìm kiếm:', err);
@@ -165,7 +239,7 @@ const HomePage = () => {
       } finally {
         setIsSearching(false);
       }
-    }, 300);
+    }, 280);
 
     return () => {
       clearTimeout(timer);
@@ -286,6 +360,16 @@ const HomePage = () => {
                       </div>
                     </Link>
                   ))}
+                  {searchQuery.trim() && (
+                    <Link
+                      to={`/world?q=${encodeURIComponent(searchQuery.trim())}`}
+                      className="search-result-item"
+                      style={{ justifyContent: 'center', fontWeight: 700, color: '#00d23a' }}
+                      onClick={() => setShowSearch(false)}
+                    >
+                      Xem tất cả kết quả cho &ldquo;{searchQuery.trim()}&rdquo; →
+                    </Link>
+                  )}
                 </div>
               )}
             </div>
@@ -320,6 +404,7 @@ const HomePage = () => {
           <ul className="sub-nav-links">
             <li><Link to="/series">Phim Bộ</Link></li>
             <li><Link to="/movies">Phim Điện Ảnh</Link></li>
+            <li><Link to="/world">Toàn Thế Giới</Link></li>
             <li><Link to="/galaxy">Galaxy Play</Link></li>
             <li><Link to="/tv-shows">Phim Top Trend</Link></li>
             <li><Link to="/events">Phim Hành Động</Link></li>

@@ -18,6 +18,7 @@ function App() {
         { path: '/kids', element: <CategoryPage title="Thiếu nhi" /> },
         { path: '/series', element: <CategoryPage title="Phim Bộ" /> },
         { path: '/movies', element: <CategoryPage title="Phim Điện Ảnh" /> },
+        { path: '/world', element: <CategoryPage title="Phim Toàn Thế Giới" /> },
         { path: '/galaxy', element: <CategoryPage title="Galaxy Play" /> },
         { path: '/tv-shows', element: <CategoryPage title="Phim Xu Hướng" /> },
         { path: '/events', element: <CategoryPage title="Phim Hành Động" /> },
