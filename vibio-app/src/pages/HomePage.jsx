@@ -179,7 +179,7 @@ const HomePage = () => {
       if (heroVideoRef.current) {
         heroVideoRef.current.muted = false;
         setIsMuted(false);
-        heroVideoRef.current.play().catch(() => {});
+        heroVideoRef.current.play().catch(() => { });
       }
       document.removeEventListener('click', unmute);
       document.removeEventListener('keydown', unmute);
@@ -264,10 +264,13 @@ const HomePage = () => {
                   {searchResults.map((movie) => (
                     <Link
                       to={`/watch/${movie.id}`}
-                      state={{ movie }}
+                      state={{ movie, playlist: searchResults }}
                       className="search-result-item"
                       key={`search-${movie.id}`}
-                      onClick={() => setShowSearch(false)}
+                      onClick={() => {
+                        setShowSearch(false);
+                        sessionStorage.setItem('vibio_active_playlist', JSON.stringify(searchResults));
+                      }}
                     >
                       <img
                         src={movie.image}
@@ -431,41 +434,56 @@ const HomePage = () => {
                 >
                   {row.isLoading
                     ? Array.from({ length: 8 }).map((_, idx) => (
-                        <div className="home-movie-card home-movie-card--skeleton" key={idx}>
-                          <div className="home-movie-poster" />
-                          <div className="skeleton-line" />
-                          <div className="skeleton-line skeleton-line--short" />
-                        </div>
-                      ))
+                      <div className="home-movie-card home-movie-card--skeleton" key={idx}>
+                        <div className="home-movie-poster" />
+                        <div className="skeleton-line" />
+                        <div className="skeleton-line skeleton-line--short" />
+                      </div>
+                    ))
                     : row.list.map((movie) => (
-                        <Link to={`/watch/${movie.id}`} state={{ movie }} className="home-movie-card" key={`${row.key}-${movie.id}`}>
-                          <div className="home-movie-poster">
-                            <img
-                              src={movie.image}
-                              alt={movie.title}
-                              loading="lazy"
-                              onError={(e) => {
-                                e.currentTarget.src = '/bg-posters.png';
-                              }}
-                            />
-                            {movie.badge && <span className="home-movie-badge">{movie.badge}</span>}
-                            <div className="home-movie-overlay">
-                              <span className="home-movie-play">
-                                <Play size={20} fill="currentColor" />
-                              </span>
-                            </div>
+                      <Link
+                        to={`/watch/${movie.id}`}
+                        state={{ movie, playlist: row.list }}
+                        onClick={() => {
+                          const compact = row.list.slice(0, 30).map((m) => ({
+                            id: m.id,
+                            title: m.title,
+                            rawTitle: m.rawTitle || '',
+                            image: m.image || '',
+                            to: m.to || ''
+                          }));
+                          sessionStorage.setItem('vibio_active_playlist', JSON.stringify(compact));
+                        }}
+                        className="home-movie-card"
+                        key={`${row.key}-${movie.id}`}
+                      >
+                        <div className="home-movie-poster">
+                          <img
+                            src={movie.image}
+                            alt={movie.title}
+                            loading="lazy"
+                            onError={(e) => {
+                              e.currentTarget.src = '/bg-posters.png';
+                            }}
+                          />
+                          {movie.badge && <span className="home-movie-badge">{movie.badge}</span>}
+                          <div className="home-movie-overlay">
+                            <span className="home-movie-play">
+                              <Play size={20} fill="currentColor" />
+                            </span>
                           </div>
-                          <div className="home-movie-meta">
-                            <h3 title={movie.title}>{movie.title}</h3>
-                            <div className="home-movie-sub">
-                              <span className="home-movie-rating">
-                                <Star size={12} fill="#ffb400" color="#ffb400" /> {movie.rating}
-                              </span>
-                              {movie.subtitle && <span className="home-movie-tag">{movie.subtitle}</span>}
-                            </div>
+                        </div>
+                        <div className="home-movie-meta">
+                          <h3 title={movie.title}>{movie.title}</h3>
+                          <div className="home-movie-sub">
+                            <span className="home-movie-rating">
+                              <Star size={12} fill="#ffb400" color="#ffb400" /> {movie.rating}
+                            </span>
+                            {movie.subtitle && <span className="home-movie-tag">{movie.subtitle}</span>}
                           </div>
-                        </Link>
-                      ))}
+                        </div>
+                      </Link>
+                    ))}
                 </div>
 
                 <button

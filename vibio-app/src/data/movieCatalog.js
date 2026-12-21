@@ -39,6 +39,18 @@ export async function fetchPhimApiCatalog(url, { limit, signal } = {}) {
   return normalizePhimApiItems(data, limit);
 }
 
+export async function fetchPhimApiPage(url, { limit, signal } = {}) {
+  const res = await fetch(url, { signal });
+  if (!res.ok) {
+    throw new Error(`PhimAPI HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  return {
+    items: normalizePhimApiItems(data, limit),
+    pagination: data?.data?.params?.pagination || data?.pagination || null
+  };
+}
+
 export const CURATED_MOVIES = [
   {
     id: '1',

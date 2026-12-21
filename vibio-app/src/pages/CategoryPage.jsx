@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { Play, Star, Search, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import {
   CURATED_MOVIES,
   CONAN_CURATED,
-  fetchPhimApiCatalog
+  fetchPhimApiCatalog,
+  fetchPhimApiPage
 } from '../data/movieCatalog';
 import './HomePage.css';
 import './WatchPage.css';
@@ -87,17 +88,44 @@ function getCuratedForCategory(title) {
 // eslint-disable-next-line react/prop-types
 const CategoryPage = ({ title }) => {
   const bgVideoRef = useRef(null);
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const storagePageKey = `vibio_cat_page:${title}`;
+  const urlPageRaw = searchParams.get('page');
+  const savedPageRaw = typeof window !== 'undefined' ? sessionStorage.getItem(storagePageKey) : null;
+  const parsedUrlPage = urlPageRaw ? parseInt(urlPageRaw, 10) : NaN;
+  const parsedSavedPage = savedPageRaw ? parseInt(savedPageRaw, 10) : NaN;
+  const page =
+    !Number.isNaN(parsedUrlPage) && parsedUrlPage >= 1
+      ? parsedUrlPage
+      : (!Number.isNaN(parsedSavedPage) && parsedSavedPage >= 1 ? parsedSavedPage : 1);
+
+  const [totalPages, setTotalPages] = useState(1);
+  const [jumpInput, setJumpInput] = useState('');
   const [filterText, setFilterText] = useState('');
   const [dynamicMovies, setDynamicMovies] = useState([]);
   const [loadingDynamic, setLoadingDynamic] = useState(false);
   const [searchMovies, setSearchMovies] = useState([]);
   const [loadingSearch, setLoadingSearch] = useState(false);
+  const currentRoute = `${location.pathname}${page > 1 ? `?page=${page}` : ''}`;
+  const scrollRestoredRef = useRef(false);
 
   useEffect(() => {
-    setPage(1);
+    setTotalPages(1);
+    setJumpInput('');
     setFilterText('');
+    scrollRestoredRef.current = false;
   }, [title]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(storagePageKey, String(page));
+    }
+    if (!urlPageRaw && page > 1) {
+      setSearchParams({ page: String(page) }, { replace: true });
+    }
+    scrollRestoredRef.current = false;
+  }, [page, storagePageKey, urlPageRaw, setSearchParams]);
 
   useEffect(() => {
     if (title === 'TV Show') return;
@@ -106,9 +134,14 @@ const CategoryPage = ({ title }) => {
     const url = getCategoryEndpoint(title, page);
     setLoadingDynamic(true);
 
-    fetchPhimApiCatalog(url, { signal: controller.signal })
-      .then((items) => {
+    fetchPhimApiPage(url, { signal: controller.signal })
+      .then(({ items, pagination }) => {
         setDynamicMovies(items);
+        if (pagination?.totalPages && Number(pagination.totalPages) >= 1) {
+          setTotalPages(Number(pagination.totalPages));
+        } else if (items.length > 0) {
+          setTotalPages((prev) => Math.max(prev, page));
+        }
       })
       .catch((err) => {
         if (err.name !== 'AbortError') {
@@ -233,6 +266,55 @@ const CategoryPage = ({ title }) => {
     }
   }
 
+  const goToPage = (targetPage) => {
+    const safeTotal = Math.max(1, totalPages || 1, page);
+    const clamped = Math.min(Math.max(1, targetPage), safeTotal);
+    if (clamped === page) return;
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(storagePageKey, String(clamped));
+      sessionStorage.removeItem(`vibio_scroll:${location.pathname}${clamped > 1 ? `?page=${clamped}` : ''}`);
+    }
+    setSearchParams(clamped > 1 ? { page: String(clamped) } : {});
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    if (loadingDynamic || dynamicMovies.length === 0 || scrollRestoredRef.current) return;
+    scrollRestoredRef.current = true;
+    const savedY = sessionStorage.getItem(`vibio_scroll:${currentRoute}`);
+    if (savedY) {
+      const y = parseInt(savedY, 10);
+      if (!Number.isNaN(y) && y > 0) {
+        requestAnimationFrame(() => window.scrollTo(0, y));
+      }
+      sessionStorage.removeItem(`vibio_scroll:${currentRoute}`);
+    }
+  }, [loadingDynamic, dynamicMovies.length, currentRoute]);
+
+  const getPageNumbers = () => {
+    const total = Math.max(1, totalPages || 1, page);
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+    const pages = [1];
+    const start = Math.max(2, page - 2);
+    const end = Math.min(total - 1, page + 2);
+    if (start > 2) pages.push('ellipsis-left');
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (end < total - 1) pages.push('ellipsis-right');
+    pages.push(total);
+    return pages;
+  };
+
+  const handleJumpSubmit = (e) => {
+    e.preventDefault();
+    const num = parseInt(jumpInput, 10);
+    if (!Number.isNaN(num)) {
+      goToPage(num);
+      setJumpInput('');
+    }
+  };
+
   return (
     <div className="home-container" style={{ padding: '100px 3rem 5rem 3rem', minHeight: '100vh', background: 'transparent', position: 'relative', zIndex: 1 }}>
       {/* Video Background */}
@@ -268,7 +350,7 @@ const CategoryPage = ({ title }) => {
           <span style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.6)', background: 'rgba(255,255,255,0.08)', padding: '4px 12px', borderRadius: '999px' }}>
             {normalizedFilter
               ? `${visibleMovies.length} kết quả cho "${filterText.trim()}"`
-              : `${visibleMovies.length} phim • Trang ${page}`}
+              : `${visibleMovies.length} phim • Trang ${page}${totalPages > 1 ? ` / ${totalPages}` : ''}`}
           </span>
           <div style={{ flex: 1 }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: '999px', padding: '6px 14px' }}>
@@ -309,7 +391,25 @@ const CategoryPage = ({ title }) => {
             : visibleMovies.map((movie) => (
                 <Link
                   to={movie.to || `/watch/${movie.id}`}
-                  state={{ movie }}
+                  state={{ movie, returnTo: currentRoute }}
+                  onClick={() => {
+                    sessionStorage.setItem(`vibio_scroll:${currentRoute}`, String(window.scrollY));
+                    sessionStorage.setItem(
+                      'vibio_watch_return',
+                      JSON.stringify({ id: String(movie.id), returnTo: currentRoute })
+                    );
+                    const compactPlaylist = visibleMovies
+                      .filter((m) => m && m.id && !String(m.id).startsWith('ongtrum-'))
+                      .slice(0, 40)
+                      .map((m) => ({
+                        id: m.id,
+                        title: m.title,
+                        rawTitle: m.rawTitle || '',
+                        image: m.image || '',
+                        to: m.to || ''
+                      }));
+                    sessionStorage.setItem('vibio_active_playlist', JSON.stringify(compactPlaylist));
+                  }}
                   key={movie.id}
                   style={{ position: 'relative', cursor: 'pointer', transition: 'transform 0.3s', textDecoration: 'none', color: 'inherit' }}
                   className="movie-card"
@@ -369,7 +469,10 @@ const CategoryPage = ({ title }) => {
                 type="button"
                 onClick={() => {
                   setFilterText('');
-                  setPage(1);
+                  if (typeof window !== 'undefined') {
+                    sessionStorage.setItem(storagePageKey, '1');
+                  }
+                  setSearchParams({});
                 }}
                 style={{
                   padding: '10px 20px',
@@ -386,49 +489,144 @@ const CategoryPage = ({ title }) => {
         )}
 
         {title !== 'TV Show' && !normalizedFilter && (
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', marginTop: '3rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '0.55rem', marginTop: '3rem' }}>
             <button
               type="button"
               disabled={page <= 1 || loadingDynamic}
-              onClick={() => {
-                setPage((p) => Math.max(1, p - 1));
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={() => goToPage(page - 1)}
+              aria-label="Trang trước"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '10px 18px',
-                borderRadius: '999px',
-                background: page <= 1 ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.14)',
-                color: page <= 1 ? 'rgba(255,255,255,0.35)' : '#fff',
-                fontWeight: 600,
-                cursor: page <= 1 ? 'not-allowed' : 'pointer'
+                justifyContent: 'center',
+                width: '40px',
+                height: '40px',
+                borderRadius: '10px',
+                background: page <= 1 ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.12)',
+                border: '1px solid rgba(255,255,255,0.14)',
+                color: page <= 1 ? 'rgba(255,255,255,0.3)' : '#fff',
+                cursor: page <= 1 ? 'not-allowed' : 'pointer',
+                transition: 'all 0.2s ease'
               }}
             >
-              <ChevronLeft size={18} /> Trang trước
+              <ChevronLeft size={18} />
             </button>
-            <span style={{ fontWeight: 700, color: '#fff' }}>Trang {page}</span>
+
+            {getPageNumbers().map((item, idx) =>
+              typeof item === 'string' ? (
+                <span
+                  key={`${item}-${idx}`}
+                  style={{
+                    color: 'rgba(255,255,255,0.5)',
+                    padding: '0 6px',
+                    fontWeight: 700,
+                    userSelect: 'none'
+                  }}
+                >
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={`page-${item}`}
+                  type="button"
+                  disabled={loadingDynamic}
+                  onClick={() => goToPage(item)}
+                  aria-current={item === page ? 'page' : undefined}
+                  style={{
+                    minWidth: '40px',
+                    height: '40px',
+                    padding: '0 12px',
+                    borderRadius: '10px',
+                    background:
+                      item === page
+                        ? 'linear-gradient(135deg, #e50914, #ff3b30)'
+                        : 'rgba(255,255,255,0.08)',
+                    border:
+                      item === page
+                        ? '1px solid #ff4d4d'
+                        : '1px solid rgba(255,255,255,0.12)',
+                    color: '#fff',
+                    fontWeight: item === page ? 800 : 600,
+                    fontSize: '0.92rem',
+                    boxShadow: item === page ? '0 6px 18px rgba(229, 9, 20, 0.45)' : 'none',
+                    cursor: loadingDynamic ? 'wait' : 'pointer',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  {item}
+                </button>
+              )
+            )}
+
             <button
               type="button"
-              disabled={loadingDynamic || dynamicMovies.length === 0}
-              onClick={() => {
-                setPage((p) => p + 1);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              disabled={loadingDynamic || page >= totalPages}
+              onClick={() => goToPage(page + 1)}
+              aria-label="Trang sau"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '10px 18px',
-                borderRadius: '999px',
-                background: 'linear-gradient(135deg, #e50914, #ff3b30)',
-                color: '#fff',
-                fontWeight: 600
+                justifyContent: 'center',
+                width: '40px',
+                height: '40px',
+                borderRadius: '10px',
+                background: page >= totalPages ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.12)',
+                border: '1px solid rgba(255,255,255,0.14)',
+                color: page >= totalPages ? 'rgba(255,255,255,0.3)' : '#fff',
+                cursor: page >= totalPages ? 'not-allowed' : 'pointer',
+                transition: 'all 0.2s ease'
               }}
             >
-              Trang sau <ChevronRight size={18} />
+              <ChevronRight size={18} />
             </button>
+
+            {totalPages > 7 && (
+              <form
+                onSubmit={handleJumpSubmit}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  marginLeft: '0.75rem',
+                  background: 'rgba(255,255,255,0.07)',
+                  border: '1px solid rgba(255,255,255,0.14)',
+                  borderRadius: '10px',
+                  padding: '4px 8px'
+                }}
+              >
+                <span style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.65)' }}>Đến trang</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={totalPages}
+                  value={jumpInput}
+                  onChange={(e) => setJumpInput(e.target.value)}
+                  placeholder={String(page)}
+                  style={{
+                    width: '58px',
+                    background: 'rgba(0,0,0,0.45)',
+                    color: '#fff',
+                    borderRadius: '6px',
+                    padding: '4px 8px',
+                    fontSize: '0.85rem',
+                    textAlign: 'center'
+                  }}
+                />
+                <button
+                  type="submit"
+                  style={{
+                    padding: '5px 10px',
+                    borderRadius: '6px',
+                    background: 'rgba(255,255,255,0.16)',
+                    color: '#fff',
+                    fontSize: '0.82rem',
+                    fontWeight: 700
+                  }}
+                >
+                  Đi
+                </button>
+              </form>
+            )}
           </div>
         )}
       </div>

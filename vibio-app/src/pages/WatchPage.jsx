@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react'; // import cac thu vien can thiet
 import { useParams, useNavigate, useLocation } from 'react-router-dom'; // import hook cua react-router-dom
-import { ArrowLeft, ThumbsUp, Plus, Share2 } from 'lucide-react'; // import cac icon cua lucide-react 
+import { ArrowLeft, ThumbsUp, Plus, Share2, SkipForward } from 'lucide-react'; // import cac icon cua lucide-react
+import Hls from 'hls.js';
 import attackOnTitanData from '../data/attackOnTitanData'; // import du lieu attack on titan tu file attackontitan.js
 import { CURATED_MOVIES, resolvePosterUrl } from '../data/movieCatalog';
 import './WatchPage.css'; // import file css cua trang xem phim
@@ -346,6 +347,10 @@ const WatchPage = () => {
     : String(id);
   const [embedUrl, setEmbedUrl] = React.useState("");
   const [embedBaseUrl, setEmbedBaseUrl] = React.useState("");
+  const [m3u8Url, setM3u8Url] = React.useState("");
+  const [hlsFailed, setHlsFailed] = React.useState(false);
+  const [autoNextEnabled, setAutoNextEnabled] = React.useState(() => localStorage.getItem('vibio_auto_next') !== 'false');
+  const [pendingNext, setPendingNext] = React.useState(null);
   const [dynamicMovie, setDynamicMovie] = React.useState(null);
   const [dynamicEpisodes, setDynamicEpisodes] = React.useState([]);
   const [selectedEpisodeIndex, setSelectedEpisodeIndex] = React.useState(0);
@@ -360,16 +365,40 @@ const WatchPage = () => {
   const ytPlayerRef = useRef(null);
   const ytPlayerInstanceRef = useRef(null);
   const videoRef = useRef(null);
+  const hlsVideoRef = useRef(null);
+  const hlsInstanceRef = useRef(null);
   const [resolution, setResolution] = React.useState(localStorage.getItem('vibio_resolution') || 'Auto');
   const [videoTime, setVideoTime] = useState(0);
   const [videoDuration, setVideoDuration] = useState(0);
 
   const RESOLUTIONS = ['Auto', '144p', '240p', '360p', '480p', '720p', '1080p', '4K'];
 
+  const extractM3u8Url = (embedLink, explicitM3u8 = '') => {
+    if (explicitM3u8 && explicitM3u8.includes('.m3u8')) return explicitM3u8;
+    if (!embedLink) return '';
+    try {
+      const u = new URL(embedLink);
+      const paramUrl = u.searchParams.get('url');
+      if (paramUrl && paramUrl.includes('.m3u8')) return paramUrl;
+    } catch { /* ignore */ }
+    return '';
+  };
+
+  const setPlaybackSource = (embedLink, explicitM3u8 = '') => {
+    setHlsFailed(false);
+    setPendingNext(null);
+    setEmbedBaseUrl(embedLink || '');
+    setEmbedUrl(embedLink ? applyResolutionToUrl(embedLink, resolution) : '');
+    setM3u8Url(extractM3u8Url(embedLink, explicitM3u8));
+  };
+
   useEffect(() => {
     setDynamicMovie(null);
     setDynamicEpisodes([]);
     setSelectedEpisodeIndex(0);
+    setPendingNext(null);
+    setM3u8Url('');
+    setHlsFailed(false);
     // Cuộn đến chi tiết hoặc lên đầu trang khi tải xong
     if (location.hash === '#details') {
       setTimeout(() => {
@@ -498,14 +527,14 @@ const WatchPage = () => {
           }
           const serverData = detailData?.episodes?.[0]?.server_data || [];
           setDynamicEpisodes(serverData);
-          if (serverData[0]?.link_embed) {
-            setEmbedBaseUrl(serverData[0].link_embed);
-            setEmbedUrl(applyResolutionToUrl(serverData[0].link_embed, resolution));
+          if (serverData[0]?.link_embed || serverData[0]?.link_m3u8) {
+            setPlaybackSource(serverData[0].link_embed || '', serverData[0].link_m3u8 || '');
             return;
           }
         } catch (error) {
           console.error("Lỗi khi fetch API phim Việt từ PhimAPI:", error);
         }
+        setM3u8Url('');
         setEmbedBaseUrl('NOT_FOUND');
         setEmbedUrl('NOT_FOUND');
       } else if (parseInt(id) >= 200 && parseInt(id) <= 258) {
@@ -602,10 +631,9 @@ const WatchPage = () => {
           const epIndex = parseInt(id) - 8;
           const detailRes = await fetch(`https://phimapi.com/phim/tham-tu-lung-danh-conan`);
           const detailData = await detailRes.json();
-          const embedLink = detailData?.episodes?.[0]?.server_data?.[epIndex]?.link_embed;
-          if (embedLink) {
-            setEmbedBaseUrl(embedLink);
-            setEmbedUrl(applyResolutionToUrl(embedLink, resolution));
+          const epData = detailData?.episodes?.[0]?.server_data?.[epIndex];
+          if (epData?.link_embed || epData?.link_m3u8) {
+            setPlaybackSource(epData.link_embed || '', epData.link_m3u8 || '');
             return;
           }
         } catch (e) {
@@ -623,10 +651,9 @@ const WatchPage = () => {
           try {
             const detailRes = await fetch(`https://phimapi.com/phim/${movie.phimapiSlug}`);
             const detailData = await detailRes.json();
-            const embedLink = detailData?.episodes?.[0]?.server_data?.[0]?.link_embed;
-            if (embedLink) {
-              setEmbedBaseUrl(embedLink);
-              setEmbedUrl(applyResolutionToUrl(embedLink, resolution));
+            const epData = detailData?.episodes?.[0]?.server_data?.[0];
+            if (epData?.link_embed || epData?.link_m3u8) {
+              setPlaybackSource(epData.link_embed || '', epData.link_m3u8 || '');
               return;
             }
           } catch (err) {
@@ -675,10 +702,9 @@ const WatchPage = () => {
           setDynamicEpisodes(episodesList);
           const safeIndex = Math.min(epIndex, episodesList.length - 1);
           setSelectedEpisodeIndex(safeIndex);
-          const targetEmbed = episodesList[safeIndex]?.link_embed;
-          if (targetEmbed) {
-            setEmbedBaseUrl(targetEmbed);
-            setEmbedUrl(applyResolutionToUrl(targetEmbed, resolution));
+          const targetEp = episodesList[safeIndex];
+          if (targetEp?.link_embed || targetEp?.link_m3u8) {
+            setPlaybackSource(targetEp.link_embed || '', targetEp.link_m3u8 || '');
             return;
           }
           finalUrl = `https://vidsrc.net/embed/tv/105248/${seasonNum}/${epNum}`;
@@ -712,10 +738,9 @@ const WatchPage = () => {
             setDynamicEpisodes(serverData);
             const safeIdx = Math.min(epIndex, Math.max(0, serverData.length - 1));
             setSelectedEpisodeIndex(safeIdx);
-            const embedLink = serverData[safeIdx]?.link_embed;
-            if (embedLink) {
-              setEmbedBaseUrl(embedLink);
-              setEmbedUrl(applyResolutionToUrl(embedLink, resolution));
+            const epData = serverData[safeIdx];
+            if (epData?.link_embed || epData?.link_m3u8) {
+              setPlaybackSource(epData.link_embed || '', epData.link_m3u8 || '');
               return;
             }
           } catch (e) {
@@ -773,8 +798,7 @@ const WatchPage = () => {
           finalUrl = `https://vidsrc.net/embed/movie/${movie.tmdbId}`;
         }
 
-        setEmbedBaseUrl(finalUrl);
-        setEmbedUrl(applyResolutionToUrl(finalUrl, resolution));
+        setPlaybackSource(finalUrl);
       }
     };
 
@@ -824,12 +848,84 @@ const WatchPage = () => {
     }
   };
 
-  // When user changes resolution, persist preference and update embedUrl
+  // When user changes resolution, persist preference and update embedUrl / HLS level
   useEffect(() => {
-    if (!embedBaseUrl) return;
     localStorage.setItem('vibio_resolution', resolution);
+    if (hlsInstanceRef.current && hlsInstanceRef.current.levels?.length) {
+      if (resolution === 'Auto') {
+        hlsInstanceRef.current.currentLevel = -1;
+      } else {
+        const targetHeight = resolution === '4K' ? 2160 : parseInt(resolution, 10);
+        const exactIdx = hlsInstanceRef.current.levels.findIndex((lvl) => lvl.height === targetHeight);
+        if (exactIdx >= 0) {
+          hlsInstanceRef.current.currentLevel = exactIdx;
+        }
+      }
+    }
+    if (!embedBaseUrl) return;
     setEmbedUrl(applyResolutionToUrl(embedBaseUrl, resolution));
   }, [resolution, embedBaseUrl]);
+
+  // Attach HLS.js player when an .m3u8 stream URL is available
+  useEffect(() => {
+    const videoEl = hlsVideoRef.current;
+    if (!videoEl || isChannel || !m3u8Url || hlsFailed) return;
+
+    if (hlsInstanceRef.current) {
+      hlsInstanceRef.current.destroy();
+      hlsInstanceRef.current = null;
+    }
+
+    if (Hls.isSupported()) {
+      const hls = new Hls({ enableWorker: true });
+      hlsInstanceRef.current = hls;
+      let recoveredMedia = false;
+
+      hls.loadSource(m3u8Url);
+      hls.attachMedia(videoEl);
+
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        if (resolution !== 'Auto' && hls.levels?.length) {
+          const targetHeight = resolution === '4K' ? 2160 : parseInt(resolution, 10);
+          const idx = hls.levels.findIndex((lvl) => lvl.height === targetHeight);
+          if (idx >= 0) hls.currentLevel = idx;
+        }
+        videoEl.play().catch(() => {});
+      });
+
+      hls.on(Hls.Events.ERROR, (_event, data) => {
+        if (!data?.fatal) return;
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMedia) {
+          recoveredMedia = true;
+          hls.recoverMediaError();
+          return;
+        }
+        hls.destroy();
+        if (hlsInstanceRef.current === hls) {
+          hlsInstanceRef.current = null;
+        }
+        setHlsFailed(true);
+      });
+
+      return () => {
+        hls.destroy();
+        if (hlsInstanceRef.current === hls) {
+          hlsInstanceRef.current = null;
+        }
+      };
+    }
+
+    if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
+      videoEl.src = m3u8Url;
+      videoEl.play().catch(() => {});
+      return () => {
+        videoEl.removeAttribute('src');
+        videoEl.load();
+      };
+    }
+
+    setHlsFailed(true);
+  }, [m3u8Url, hlsFailed, isChannel]);
 
   // Load YouTube IFrame API once
   useEffect(() => {
@@ -929,15 +1025,293 @@ const WatchPage = () => {
     return `${String(mins).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
   };
 
+  const handleBack = () => {
+    if (location.state?.returnTo) {
+      navigate(location.state.returnTo);
+      return;
+    }
+    try {
+      const rawReturn = sessionStorage.getItem('vibio_watch_return');
+      if (rawReturn) {
+        const parsed = JSON.parse(rawReturn);
+        if (parsed?.returnTo && String(parsed.id) === String(id)) {
+          navigate(parsed.returnTo);
+          return;
+        }
+      }
+    } catch { /* ignore */ }
+    if (window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    navigate('/home');
+  };
+
+  const toggleAutoNext = () => {
+    setAutoNextEnabled((prev) => {
+      const next = !prev;
+      localStorage.setItem('vibio_auto_next', String(next));
+      if (!next) setPendingNext(null);
+      return next;
+    });
+  };
+
+  const getNextAction = () => {
+    if (!isChannel && dynamicEpisodes.length > 0 && selectedEpisodeIndex + 1 < dynamicEpisodes.length) {
+      const nextIdx = selectedEpisodeIndex + 1;
+      const nextEp = dynamicEpisodes[nextIdx];
+      return {
+        type: 'episode',
+        nextIndex: nextIdx,
+        ep: nextEp,
+        title: `${displayMovie?.title?.replace(/\s*-\s*Tập\s*\d+.*$/i, '') || 'Phim bộ'} — ${nextEp?.name || `Tập ${nextIdx + 1}`}`,
+        subtitle: 'Tập tiếp theo',
+        poster: displayMovie?.poster || ''
+      };
+    }
+
+    if (isCyberpunkRoute && currentCyberpunkSeason === 1) {
+      return {
+        type: 'route',
+        to: '/watch/cp2-1',
+        title: `Cyberpunk: Edgerunners — ${CYBERPUNK_SEASONS[2].label}`,
+        subtitle: 'Phần tiếp theo',
+        poster: CYBERPUNK_SEASONS[2].poster
+      };
+    }
+    if (isInvincibleRoute) {
+      const idx = INVINCIBLE_SEASONS.findIndex((s) => s.id === String(id));
+      if (idx >= 0 && idx + 1 < INVINCIBLE_SEASONS.length) {
+        const nextSeason = INVINCIBLE_SEASONS[idx + 1];
+        return {
+          type: 'route',
+          to: `/watch/${nextSeason.id}`,
+          title: `Invincible: Bất Khả Chiến Bại — ${nextSeason.label}`,
+          subtitle: 'Phần tiếp theo',
+          poster: displayMovie?.poster || ''
+        };
+      }
+    }
+    if (isKaitoRoute) {
+      const idx = KAITO_SEASONS.findIndex((s) => s.id === String(id));
+      if (idx >= 0 && idx + 1 < KAITO_SEASONS.length) {
+        const nextSeason = KAITO_SEASONS[idx + 1];
+        return {
+          type: 'route',
+          to: `/watch/${nextSeason.id}`,
+          title: nextSeason.label,
+          subtitle: 'Phần tiếp theo',
+          poster: displayMovie?.poster || ''
+        };
+      }
+    }
+    if (isSaoRoute) {
+      const idx = SAO_SEASONS.findIndex((s) => s.id === currentSaoRouteId);
+      if (idx >= 0 && idx + 1 < SAO_SEASONS.length) {
+        const nextSeason = SAO_SEASONS[idx + 1];
+        return {
+          type: 'route',
+          to: `/watch/${nextSeason.id}`,
+          title: `Sword Art Online — ${nextSeason.label}`,
+          subtitle: 'Phần tiếp theo',
+          poster: displayMovie?.poster || ''
+        };
+      }
+    }
+
+    const numericId = Number(id);
+    if (!Number.isNaN(numericId) && numericId >= 8 && numericId < 107 && String(id) === String(numericId)) {
+      const nextId = numericId + 1;
+      const nextEpNum = nextId - 7;
+      return {
+        type: 'route',
+        to: `/watch/${nextId}`,
+        title: `Thám Tử Lừng Danh Conan - Tập ${nextEpNum}`,
+        subtitle: 'Tập tiếp theo',
+        poster: displayMovie?.poster || ''
+      };
+    }
+
+    if (id && id.toString().replace(/ /g, '-').startsWith('aot-')) {
+      const parts = id.toString().replace(/ /g, '-').split('-');
+      const sNum = parseInt(parts[1]?.substring(1), 10);
+      const eNum = parseInt(parts[2]?.substring(2), 10);
+      const seasonObj = attackOnTitanData.seasons.find((s) => s.season_number === sNum);
+      if (seasonObj) {
+        const nextEp = seasonObj.episodes.find((ep) => ep.episode_number === eNum + 1);
+        if (nextEp) {
+          return {
+            type: 'route',
+            to: `/watch/aot-s${sNum}-ep${eNum + 1}`,
+            title: `Attack on Titan - Phần ${sNum} Tập ${eNum + 1}`,
+            subtitle: 'Tập tiếp theo',
+            poster: getAotPoster(sNum, eNum + 1)
+          };
+        }
+        const nextSeasonObj = attackOnTitanData.seasons.find((s) => s.season_number === sNum + 1);
+        if (nextSeasonObj?.episodes?.[0]) {
+          return {
+            type: 'route',
+            to: `/watch/aot-s${sNum + 1}-ep1`,
+            title: `Attack on Titan - Phần ${sNum + 1} Tập 1`,
+            subtitle: 'Phần tiếp theo',
+            poster: getAotPoster(sNum + 1, 1)
+          };
+        }
+      }
+    }
+
+    if (isChannel && channelPrograms.length > 1) {
+      const curIdx = channelPrograms.findIndex((p) => p.id === selectedProgram?.id);
+      const nextIdx = curIdx >= 0 ? (curIdx + 1) % channelPrograms.length : 0;
+      const nextProg = channelPrograms[nextIdx];
+      if (nextProg) {
+        return {
+          type: 'channel-program',
+          program: nextProg,
+          title: nextProg.title,
+          subtitle: 'Chương trình tiếp theo',
+          poster: nextProg.poster || ''
+        };
+      }
+    }
+
+    let pool = [];
+    if (Array.isArray(location.state?.playlist) && location.state.playlist.length > 1) {
+      pool = location.state.playlist;
+    } else {
+      try {
+        const rawPool = sessionStorage.getItem('vibio_active_playlist');
+        if (rawPool) {
+          const parsedPool = JSON.parse(rawPool);
+          if (Array.isArray(parsedPool) && parsedPool.length > 1) {
+            pool = parsedPool;
+          }
+        }
+      } catch { /* ignore */ }
+    }
+
+    const combinedPool = [...pool, ...CURATED_MOVIES].filter(
+      (m) => m && m.id && !String(m.id).startsWith('ongtrum-')
+    );
+    if (combinedPool.length > 0) {
+      const curIdx = combinedPool.findIndex((m) => String(m.id) === String(id));
+      let candidate = null;
+      if (curIdx >= 0) {
+        for (let offset = 1; offset < combinedPool.length; offset++) {
+          const item = combinedPool[(curIdx + offset) % combinedPool.length];
+          if (String(item.id) !== String(id)) {
+            candidate = item;
+            break;
+          }
+        }
+      } else {
+        candidate = combinedPool.find((m) => String(m.id) !== String(id)) || combinedPool[0];
+      }
+      if (candidate) {
+        return {
+          type: 'movie',
+          movie: candidate,
+          to: candidate.to || `/watch/${candidate.id}`,
+          title: candidate.title || 'Phim tiếp theo',
+          subtitle: 'Phim tiếp theo',
+          poster: candidate.image || ''
+        };
+      }
+    }
+
+    return null;
+  };
+
+  const nextAction = getNextAction();
+
+  const executeNextAction = (action) => {
+    if (!action) return;
+    setPendingNext(null);
+    if (action.type === 'episode') {
+      if (id && (id.toString().startsWith('cp-') || id.toString().startsWith('cp2-'))) {
+        navigate(`/watch/${currentCyberpunkSeason === 2 ? 'cp2' : 'cp'}-${action.nextIndex + 1}`, {
+          replace: true,
+          state: location.state
+        });
+        return;
+      }
+      setSelectedEpisodeIndex(action.nextIndex);
+      if (action.ep?.link_embed || action.ep?.link_m3u8) {
+        setPlaybackSource(action.ep.link_embed || '', action.ep.link_m3u8 || '');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (action.type === 'route') {
+      navigate(action.to, { replace: true, state: location.state });
+      return;
+    }
+    if (action.type === 'movie') {
+      navigate(action.to, {
+        replace: true,
+        state: { ...location.state, movie: action.movie }
+      });
+      return;
+    }
+    if (action.type === 'channel-program' && action.program) {
+      setSelectedProgram(action.program);
+      const q = resolution && resolution !== 'Auto' ? `&quality=${resolution}` : '';
+      const nextSrc = action.program.filePrimary || action.program.fallback || '';
+      setChannelStream(nextSrc + q);
+      setChannelEmbedUrl('');
+    }
+  };
+
+  const handlePlaybackEnded = () => {
+    if (!autoNextEnabled) return;
+    const action = getNextAction();
+    if (!action) return;
+    setPendingNext({ action, countdown: 5 });
+  };
+
+  useEffect(() => {
+    if (!pendingNext) return;
+    if (pendingNext.countdown <= 0) {
+      executeNextAction(pendingNext.action);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setPendingNext((prev) => (prev ? { ...prev, countdown: prev.countdown - 1 } : null));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [pendingNext]);
+
   return (
     <div className="watch-page-container">
       {/* Nút quay lại */}
       <div className="watch-header-overlay">
-        <button className="back-button" onClick={() => navigate(-1)}>
+        <button className="back-button" onClick={handleBack}>
           <ArrowLeft size={28} />
         </button>
 
         <div className="server-switcher">
+          <button
+            type="button"
+            className={`server-btn auto-next-toggle ${autoNextEnabled ? 'active' : ''}`}
+            onClick={toggleAutoNext}
+            title="Tự động phát tập tiếp theo hoặc phim khác khi kết thúc"
+          >
+            Tự động chuyển: {autoNextEnabled ? 'Bật' : 'Tắt'}
+          </button>
+
+          {nextAction && (
+            <button
+              type="button"
+              className="server-btn next-action-btn"
+              onClick={() => executeNextAction(nextAction)}
+              title={`Chuyển ngay tới: ${nextAction.title}`}
+            >
+              <SkipForward size={15} />
+              <span>{nextAction.subtitle === 'Phim tiếp theo' ? 'Phim tiếp theo' : 'Tập tiếp theo'}</span>
+            </button>
+          )}
+
           <div className="resolution-selector">
             <label htmlFor="resolution-select">Độ phân giải:</label>
             <select
@@ -1054,6 +1428,7 @@ const WatchPage = () => {
                   playsInline
                   onTimeUpdate={(e) => setVideoTime(e.target.currentTime || 0)}
                   onLoadedMetadata={(e) => setVideoDuration(e.target.duration || 0)}
+                  onEnded={handlePlaybackEnded}
                   style={{ width: '100%', height: '100%', background: '#181515' }}
                 />
 
@@ -1121,8 +1496,21 @@ const WatchPage = () => {
             <h2 style={{ color: '#fff', fontSize: '1.5rem', marginBottom: '0.5rem' }}>Phim đang chiếu rạp hoặc chưa có bản quyền online</h2>
             <p style={{ color: '#aaa', maxWidth: '400px' }}>Rất tiếc, bộ phim <strong>{displayMovie?.title}</strong> hiện chưa có bản phát hành trực tuyến. Vui lòng quay lại sau hoặc chọn một bộ phim khác.</p>
           </div>
-        ) : (
+        ) : m3u8Url && !hlsFailed ? (
+          <video
+            ref={hlsVideoRef}
+            key={m3u8Url}
+            className="main-video-player"
+            poster={displayMovie?.poster || ''}
+            controls
+            autoPlay
+            playsInline
+            onEnded={handlePlaybackEnded}
+            style={{ background: '#000' }}
+          />
+        ) : embedUrl ? (
           <iframe
+            key={embedUrl}
             className="main-video-player"
             src={embedUrl}
             width="100%"
@@ -1134,6 +1522,50 @@ const WatchPage = () => {
             title={displayMovie?.title || 'Video'}
             style={{ border: 'none' }}
           />
+        ) : (
+          <div style={{ width: '100%', height: '100%', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ color: '#fff', fontSize: 18, textAlign: 'center' }}>
+              <div style={{ marginBottom: 12, fontSize: 32 }}>⏳</div>
+              Đang tải trình phát video...
+            </div>
+          </div>
+        )}
+
+        {pendingNext && (
+          <div className="auto-next-overlay" role="dialog" aria-label="Tự động phát tiếp theo">
+            {pendingNext.action.poster && (
+              <img
+                src={pendingNext.action.poster}
+                alt={pendingNext.action.title}
+                className="auto-next-poster"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+              />
+            )}
+            <div className="auto-next-info">
+              <span className="auto-next-kicker">
+                {pendingNext.action.subtitle} • Tự phát sau {pendingNext.countdown}s
+              </span>
+              <h4>{pendingNext.action.title}</h4>
+              <div className="auto-next-actions">
+                <button
+                  type="button"
+                  className="auto-next-play"
+                  onClick={() => executeNextAction(pendingNext.action)}
+                >
+                  <SkipForward size={16} /> Phát ngay
+                </button>
+                <button
+                  type="button"
+                  className="auto-next-cancel"
+                  onClick={() => setPendingNext(null)}
+                >
+                  Hủy
+                </button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
 
@@ -1148,7 +1580,7 @@ const WatchPage = () => {
                   <button
                     key={`cp-season-${sNum}`}
                     className={`program-btn ${currentCyberpunkSeason === sNum ? 'active' : ''}`}
-                    onClick={() => navigate(`/watch/${sNum === 2 ? 'cp2-1' : 'cp-1'}`)}
+                    onClick={() => navigate(`/watch/${sNum === 2 ? 'cp2-1' : 'cp-1'}`, { replace: true, state: location.state })}
                   >
                     {CYBERPUNK_SEASONS[sNum].label}
                   </button>
@@ -1165,7 +1597,7 @@ const WatchPage = () => {
                   <button
                     key={season.id}
                     className={`program-btn ${String(id) === season.id ? 'active' : ''}`}
-                    onClick={() => navigate(`/watch/${season.id}`)}
+                    onClick={() => navigate(`/watch/${season.id}`, { replace: true, state: location.state })}
                   >
                     {season.label}
                   </button>
@@ -1182,7 +1614,7 @@ const WatchPage = () => {
                   <button
                     key={season.id}
                     className={`program-btn ${String(id) === season.id ? 'active' : ''}`}
-                    onClick={() => navigate(`/watch/${season.id}`)}
+                    onClick={() => navigate(`/watch/${season.id}`, { replace: true, state: location.state })}
                   >
                     {season.label}
                   </button>
@@ -1199,7 +1631,7 @@ const WatchPage = () => {
                   <button
                     key={season.id}
                     className={`program-btn ${currentSaoRouteId === season.id ? 'active' : ''}`}
-                    onClick={() => navigate(`/watch/${season.id}`)}
+                    onClick={() => navigate(`/watch/${season.id}`, { replace: true, state: location.state })}
                   >
                     {season.label}
                   </button>
@@ -1218,13 +1650,15 @@ const WatchPage = () => {
                     className={`program-btn ${selectedEpisodeIndex === idx ? 'active' : ''}`}
                     onClick={() => {
                       if (id && (id.toString().startsWith('cp-') || id.toString().startsWith('cp2-'))) {
-                        navigate(`/watch/${currentCyberpunkSeason === 2 ? 'cp2' : 'cp'}-${idx + 1}`);
+                        navigate(`/watch/${currentCyberpunkSeason === 2 ? 'cp2' : 'cp'}-${idx + 1}`, {
+                          replace: true,
+                          state: location.state
+                        });
                         return;
                       }
                       setSelectedEpisodeIndex(idx);
-                      if (ep.link_embed) {
-                        setEmbedBaseUrl(ep.link_embed);
-                        setEmbedUrl(applyResolutionToUrl(ep.link_embed, resolution));
+                      if (ep.link_embed || ep.link_m3u8) {
+                        setPlaybackSource(ep.link_embed || '', ep.link_m3u8 || '');
                       }
                     }}
                   >
