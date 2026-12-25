@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { Play, Star, Search, ChevronLeft, ChevronRight, X, Globe, Flame } from 'lucide-react';
+import WatermarkWaveBg from '../components/WatermarkWaveBg';
 import {
   CURATED_MOVIES,
   CONAN_CURATED,
@@ -129,7 +130,6 @@ function getCuratedForCategory(title) {
 
 // eslint-disable-next-line react/prop-types
 const CategoryPage = ({ title }) => {
-  const bgVideoRef = useRef(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const storagePageKey = `vibio_cat_page:${title}`;
@@ -192,13 +192,13 @@ const CategoryPage = ({ title }) => {
     const primaryPromise = fetchPhimApiPage(url, { signal: controller.signal });
     const trendingPromise = shouldBlendTrending
       ? fetchPhimApiCatalog(`https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${page}`, {
-          signal: controller.signal
-        }).catch(() => [])
+        signal: controller.signal
+      }).catch(() => [])
       : Promise.resolve([]);
     const nguoncPromise = shouldBlendTrending
       ? fetchNguonCCatalog(`https://phim.nguonc.com/api/films/phim-moi-cap-nhat?page=${page}`, {
-          signal: controller.signal
-        }).catch(() => [])
+        signal: controller.signal
+      }).catch(() => [])
       : Promise.resolve([]);
 
     Promise.all([primaryPromise, trendingPromise, nguoncPromise])
@@ -292,27 +292,6 @@ const CategoryPage = ({ title }) => {
       .catch((err) => console.error('Error loading more search results:', err))
       .finally(() => setLoadingSearch(false));
   };
-
-  /* Auto-unmute video nền khi user tương tác */
-  useEffect(() => {
-    const unmute = () => {
-      if (bgVideoRef.current) {
-        bgVideoRef.current.muted = false;
-        bgVideoRef.current.play().catch(() => { });
-      }
-      document.removeEventListener('click', unmute);
-      document.removeEventListener('keydown', unmute);
-      document.removeEventListener('touchstart', unmute);
-    };
-    document.addEventListener('click', unmute, { once: true });
-    document.addEventListener('keydown', unmute, { once: true });
-    document.addEventListener('touchstart', unmute, { once: true });
-    return () => {
-      document.removeEventListener('click', unmute);
-      document.removeEventListener('keydown', unmute);
-      document.removeEventListener('touchstart', unmute);
-    };
-  }, []);
 
   let movies = [];
   if (title === 'TV Show') {
@@ -435,32 +414,8 @@ const CategoryPage = ({ title }) => {
 
   return (
     <div className="home-container" style={{ padding: '100px 3rem 5rem 3rem', minHeight: '100vh', background: 'transparent', position: 'relative', zIndex: 1 }}>
-      {/* Video Background */}
-      <div style={{ position: 'fixed', inset: 0, zIndex: 0, overflow: 'hidden' }}>
-        <video
-          ref={bgVideoRef}
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="auto"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            filter: 'brightness(0.25) saturate(0.7)',
-          }}
-        >
-          <source src="/videos/Resident Evil 9 Requiem - Official Trailer  State of Play 2026 - IGN (1080p, h264).mp4" type="video/mp4" />
-        </video>
-        <div style={{
-          position: 'absolute',
-          inset: 0,
-          background: 'linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.3) 30%, rgba(0,0,0,0.3) 70%, rgba(0,0,0,0.7) 100%)'
-        }} />
-      </div>
+      {/* Animated Watermark Wave Background */}
+      <WatermarkWaveBg variant="fixed wm-wave-bg--subtle" />
 
       <div style={{ position: 'relative', zIndex: 2 }}>
         <div style={{ marginBottom: '1.75rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1rem' }}>

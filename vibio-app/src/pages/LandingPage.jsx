@@ -10,8 +10,6 @@ import {
   ShieldCheck,
   Film,
   Star,
-  Volume2,
-  VolumeX,
   ChevronDown,
   ArrowRight,
   Check,
@@ -19,6 +17,7 @@ import {
   Flame,
   Clapperboard
 } from 'lucide-react';
+import WatermarkWaveBg from '../components/WatermarkWaveBg';
 import './LandingPage.css';
 
 const MARQUEE_ROW_1 = [
@@ -217,13 +216,11 @@ function useCountUp(target, suffix = '') {
 }
 
 const LandingPage = () => {
-  const [isMuted, setIsMuted] = useState(true);
   const [scrolled, setScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [activeTab, setActiveTab] = useState('trending');
   const [openFaq, setOpenFaq] = useState(0);
   const [mousePos, setMousePos] = useState({ x: 50, y: 30 });
-  const videoRef = useRef(null);
   const moviesStat = useCountUp(10000, '+');
   const fpsStat = useCountUp(60, ' FPS');
   const deviceStat = useCountUp(4, ' Thiết bị');
@@ -260,15 +257,6 @@ const LandingPage = () => {
     const x = (e.clientX / window.innerWidth) * 100;
     const y = (e.clientY / window.innerHeight) * 100;
     setMousePos({ x, y });
-  };
-
-  const toggleSound = () => {
-    if (!videoRef.current) return;
-    videoRef.current.muted = !videoRef.current.muted;
-    setIsMuted(videoRef.current.muted);
-    if (!videoRef.current.muted) {
-      videoRef.current.play().catch(() => {});
-    }
   };
 
   const currentShowcase =
@@ -330,23 +318,7 @@ const LandingPage = () => {
       {/* Hero Section */}
       <section className="lp-hero">
         <div className="lp-hero__media">
-          <video
-            ref={videoRef}
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-            poster="/bg-posters.png"
-            className="lp-hero__video"
-          >
-            <source
-              src="/videos/Resident Evil 9 Requiem - Official Trailer  State of Play 2026 - IGN (1080p, h264).mp4"
-              type="video/mp4"
-            />
-          </video>
-          <div className="lp-hero__overlay" />
-          <div className="lp-hero__vignette" />
+          <WatermarkWaveBg variant="hero" />
         </div>
 
         <div className="lp-hero__content">
@@ -408,18 +380,7 @@ const LandingPage = () => {
           </div>
         </div>
 
-        {/* Floating Sound Toggle & Scroll Indicator */}
-        <button
-          type="button"
-          className="lp-sound-btn"
-          onClick={toggleSound}
-          aria-label={isMuted ? 'Bật âm thanh nền' : 'Tắt âm thanh nền'}
-          title={isMuted ? 'Bật âm thanh trailer' : 'Tắt âm thanh trailer'}
-        >
-          {isMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-          <span>{isMuted ? 'Bật âm thanh' : 'Đang phát âm thanh'}</span>
-        </button>
-
+        {/* Scroll Indicator */}
         <a href="#marquee" className="lp-scroll-hint" aria-label="Cuộn xuống">
           <span className="lp-scroll-mouse">
             <span className="lp-scroll-wheel" />

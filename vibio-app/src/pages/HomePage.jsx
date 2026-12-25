@@ -10,14 +10,13 @@ import {
   Play,
   Info,
   MessageCircle,
-  Volume2,
-  VolumeX,
   Star,
   X,
   Check,
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
+import WatermarkWaveBg from '../components/WatermarkWaveBg';
 import {
   CURATED_MOVIES,
   fetchPhimApiCatalog,
@@ -144,7 +143,6 @@ const HOME_ROW_CONFIGS = [
 ];
 
 const HomePage = () => {
-  const [isMuted, setIsMuted] = useState(true);
   const [showVipModal, setShowVipModal] = useState(false);
   const [showPromoModal, setShowPromoModal] = useState(false);
   const [promoCode, setPromoCode] = useState('');
@@ -156,7 +154,6 @@ const HomePage = () => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [rowsData, setRowsData] = useState({});
   const [rowsLoading, setRowsLoading] = useState(true);
-  const heroVideoRef = useRef(null);
   const trackRefs = useRef({});
 
   const scrollRow = (key, direction) => {
@@ -178,13 +175,13 @@ const HomePage = () => {
           try {
             const items = cfg.source === 'nguonc'
               ? await fetchNguonCCatalog(cfg.url, {
-                  limit: cfg.limit,
-                  signal: controller.signal
-                })
+                limit: cfg.limit,
+                signal: controller.signal
+              })
               : await fetchPhimApiCatalog(cfg.url, {
-                  limit: cfg.limit,
-                  signal: controller.signal
-                });
+                limit: cfg.limit,
+                signal: controller.signal
+              });
             if (active) {
               setRowsData((prev) => ({ ...prev, [cfg.key]: items }));
             }
@@ -247,28 +244,6 @@ const HomePage = () => {
     };
   }, [searchQuery]);
 
-  /* Auto-unmute video khi user tương tác lần đầu */
-  useEffect(() => {
-    const unmute = () => {
-      if (heroVideoRef.current) {
-        heroVideoRef.current.muted = false;
-        setIsMuted(false);
-        heroVideoRef.current.play().catch(() => { });
-      }
-      document.removeEventListener('click', unmute);
-      document.removeEventListener('keydown', unmute);
-      document.removeEventListener('touchstart', unmute);
-    };
-    document.addEventListener('click', unmute, { once: true });
-    document.addEventListener('keydown', unmute, { once: true });
-    document.addEventListener('touchstart', unmute, { once: true });
-    return () => {
-      document.removeEventListener('click', unmute);
-      document.removeEventListener('keydown', unmute);
-      document.removeEventListener('touchstart', unmute);
-    };
-  }, []);
-
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
@@ -277,13 +252,6 @@ const HomePage = () => {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
-
-  const toggleMute = () => {
-    if (heroVideoRef.current) {
-      heroVideoRef.current.muted = !heroVideoRef.current.muted;
-      setIsMuted(heroVideoRef.current.muted);
-    }
-  };
 
   return (
     <div className="home-container">
@@ -416,18 +384,7 @@ const HomePage = () => {
       {/* Hero Section */}
       <div className="hero-section">
         <div className="hero-background">
-          <video
-            ref={heroVideoRef}
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-            className="hero-video"
-          >
-            <source src="/videos/Resident Evil 9 Requiem - Official Trailer  State of Play 2026 - IGN (1080p, h264).mp4" type="video/mp4" />
-            Your browser does not support the video tag.
-          </video>
+          <WatermarkWaveBg variant="hero" />
           <div className="hero-vignette"></div>
         </div>
 
@@ -465,11 +422,8 @@ const HomePage = () => {
         </div>
 
         {/* Floating elements */}
-        <div className="floating-controls">
+        <div className="floating-controls" style={{ paddingRight: '2rem' }}>
           <div className="age-rating">T13</div>
-          <button className="mute-btn" onClick={toggleMute}>
-            {isMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-          </button>
         </div>
 
         <button className="chat-fab">

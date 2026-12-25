@@ -1,0 +1,219 @@
+/* ============================================================
+   WatermarkWaveBg.css — Animated VIBIO Watermark & Wave Backdrop
+   ============================================================ */
+
+.wm-wave-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle at 20% 20%, rgba(229, 9, 20, 0.22), transparent 45%),
+    radial-gradient(circle at 80% 30%, rgba(0, 210, 58, 0.14), transparent 48%),
+    linear-gradient(160deg, #06060a 0%, #0b0b12 45%, #050507 100%);
+}
+
+.wm-wave-bg--fixed {
+  position: fixed;
+  z-index: 0;
+}
+
+.wm-wave-bg--subtle .wm-watermark-field {
+  opacity: 0.45;
+}
+
+.wm-wave-bg--subtle .wm-waves-stage {
+  opacity: 0.55;
+}
+
+.wm-backdrop-posters {
+  position: absolute;
+  inset: -24px;
+  background: url('/bg-posters.png') center / cover no-repeat;
+  opacity: 0.12;
+  filter: blur(3px) saturate(1.1);
+  animation: wmPosterFloat 26s ease-in-out infinite alternate;
+}
+
+@keyframes wmPosterFloat {
+  0% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.1) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+.wm-aurora {
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(
+    from 140deg at 50% 50%,
+    rgba(229, 9, 20, 0.16),
+    transparent 28%,
+    rgba(0, 210, 58, 0.12) 52%,
+    transparent 76%,
+    rgba(229, 9, 20, 0.16)
+  );
+  filter: blur(70px);
+  animation: wmAuroraSpin 24s linear infinite;
+}
+
+@keyframes wmAuroraSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ——— Diagonal Animated Watermark Grid ——— */
+.wm-watermark-field {
+  position: absolute;
+  inset: -35%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3.4rem;
+  transform: rotate(-16deg);
+  user-select: none;
+}
+
+.wm-watermark-row {
+  display: flex;
+  align-items: center;
+  gap: 4.5rem;
+  white-space: nowrap;
+  animation: wmDriftRight 28s linear infinite, wmWaveBob 6s ease-in-out infinite;
+  animation-delay: 0s, var(--row-delay, 0s);
+}
+
+.wm-watermark-row--alt {
+  animation: wmDriftLeft 32s linear infinite, wmWaveBob 7s ease-in-out infinite;
+  animation-delay: 0s, var(--row-delay, 0s);
+}
+
+.wm-watermark-item {
+  font-size: clamp(2.4rem, 4.4vw, 4.2rem);
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.045);
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.09);
+  text-shadow: 0 0 28px rgba(229, 9, 20, 0.12);
+}
+
+.wm-watermark-o {
+  color: rgba(0, 210, 58, 0.12);
+  -webkit-text-stroke: 1px rgba(0, 210, 58, 0.24);
+}
+
+@keyframes wmDriftRight {
+  0% {
+    transform: translateX(-14%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+@keyframes wmDriftLeft {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-14%);
+  }
+}
+
+@keyframes wmWaveBob {
+  0%,
+  100% {
+    margin-top: 0px;
+    opacity: 0.85;
+  }
+  50% {
+    margin-top: -12px;
+    opacity: 1;
+  }
+}
+
+/* ——— Multi-layer Flowing Waves ——— */
+.wm-waves-stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6%;
+  height: 62%;
+  overflow: hidden;
+}
+
+.wm-wave {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 200%;
+  height: 100%;
+  will-change: transform;
+}
+
+.wm-wave--1 {
+  fill: rgba(229, 9, 20, 0.24);
+  animation: wmWaveSlide 14s linear infinite;
+}
+
+.wm-wave--2 {
+  fill: rgba(0, 210, 58, 0.13);
+  height: 86%;
+  animation: wmWaveSlideReverse 18s linear infinite;
+}
+
+.wm-wave--3 {
+  fill: rgba(255, 255, 255, 0.055);
+  height: 70%;
+  animation: wmWaveSlide 22s linear infinite;
+}
+
+@keyframes wmWaveSlide {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-25%, 10px, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes wmWaveSlideReverse {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  50% {
+    transform: translate3d(-25%, -10px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.wm-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      180deg,
+      rgba(5, 5, 7, 0.72) 0%,
+      rgba(5, 5, 7, 0.22) 45%,
+      rgba(5, 5, 7, 0.88) 88%,
+      #050507 100%
+    ),
+    radial-gradient(circle at center, transparent 35%, rgba(5, 5, 7, 0.72) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wm-backdrop-posters,
+  .wm-aurora,
+  .wm-watermark-row,
+  .wm-watermark-row--alt,
+  .wm-wave {
+    animation: none !important;
+  }
+}
+
