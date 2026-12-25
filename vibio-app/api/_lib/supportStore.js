@@ -31,11 +31,17 @@ export async function sbFetch(path, { method = 'GET', body, headers = {} } = {})
     throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY environment variable');
   }
 
+  const authHeaders = supabaseServiceKey.startsWith('sb_secret_')
+    ? { apikey: supabaseServiceKey }
+    : {
+      apikey: supabaseServiceKey,
+      Authorization: `Bearer ${supabaseServiceKey}`
+    };
+
   const res = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
     method,
     headers: {
-      apikey: supabaseServiceKey,
-      Authorization: `Bearer ${supabaseServiceKey}`,
+      ...authHeaders,
       'Content-Type': 'application/json',
       Prefer: 'return=representation',
       ...headers
