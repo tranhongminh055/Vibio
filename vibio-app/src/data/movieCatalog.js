@@ -82,6 +82,27 @@ function normalizeNguonCItems(rawData) {
     });
 }
 
+export function mergeUniqueMovies(...lists) {
+  const seenIds = new Set();
+  const seenTitles = new Set();
+  const merged = [];
+
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (!item || !item.id) continue;
+      const itemId = String(item.id);
+      const normTitle = stripVietnameseAccents(item.rawTitle || item.title || '');
+      if (seenIds.has(itemId) || (normTitle && seenTitles.has(normTitle))) continue;
+      seenIds.add(itemId);
+      if (normTitle) seenTitles.add(normTitle);
+      merged.push(item);
+    }
+  }
+
+  return merged;
+}
+
 export async function fetchNguonCCatalog(url, { limit, signal } = {}) {
   const res = await fetch(url, { signal });
   if (!res.ok) {
@@ -90,6 +111,16 @@ export async function fetchNguonCCatalog(url, { limit, signal } = {}) {
   const data = await res.json();
   const items = normalizeNguonCItems(data);
   return typeof limit === 'number' ? items.slice(0, limit) : items;
+}
+
+export async function fetchNguonCMultiPage(baseUrl, pages = [1, 2], { signal } = {}) {
+  const results = await Promise.all(
+    pages.map((p) => {
+      const sep = baseUrl.includes('?') ? '&' : '?';
+      return fetchNguonCCatalog(`${baseUrl}${sep}page=${p}`, { signal }).catch(() => []);
+    })
+  );
+  return mergeUniqueMovies(...results);
 }
 
 export async function searchAllMovies(keyword, { page = 1, signal, extraLocal = [] } = {}) {
@@ -101,11 +132,11 @@ export async function searchAllMovies(keyword, { page = 1, signal, extraLocal = 
   const localMatches =
     page === 1
       ? localPool.filter((m) => {
-          const hay = stripVietnameseAccents(
-            `${m.title || ''} ${m.rawTitle || ''} ${m.subtitle || ''} ${m.id || ''}`
-          );
-          return hay.includes(normQ);
-        })
+        const hay = stripVietnameseAccents(
+          `${m.title || ''} ${m.rawTitle || ''} ${m.subtitle || ''} ${m.id || ''}`
+        );
+        return hay.includes(normQ);
+      })
       : [];
 
   const phimApiPage1Promise = fetchPhimApiPage(
@@ -196,19 +227,31 @@ export const WORLD_COUNTRIES = [
   { slug: 'y', label: 'Ý' },
   { slug: 'indonesia', label: 'Indonesia' },
   { slug: 'philippines', label: 'Philippines' },
+  { slug: 'malaysia', label: 'Malaysia' },
   { slug: 'tho-nhi-ky', label: 'Thổ Nhĩ Kỳ' },
   { slug: 'brazil', label: 'Brazil' },
   { slug: 'mexico', label: 'Mexico' },
+  { slug: 'ba-lan', label: 'Ba Lan' },
+  { slug: 'bo-dao-nha', label: 'Bồ Đào Nha' },
   { slug: 'thuy-dien', label: 'Thụy Điển' },
+  { slug: 'thuy-si', label: 'Thụy Sĩ' },
   { slug: 'na-uy', label: 'Na Uy' },
   { slug: 'dan-mach', label: 'Đan Mạch' },
   { slug: 'ha-lan', label: 'Hà Lan' },
+  { slug: 'ukraina', label: 'Ukraina' },
+  { slug: 'uae', label: 'UAE' },
+  { slug: 'a-rap-xe-ut', label: 'Ả Rập Xê Út' },
+  { slug: 'chau-phi', label: 'Châu Phi' },
+  { slug: 'nam-phi', label: 'Nam Phi' },
   { slug: 'quoc-gia-khac', label: 'Quốc gia khác' }
 ];
 
 export const WORLD_GENRES = [
   { slug: '', label: 'Theo danh mục' },
   { slug: '__trending__', label: 'Đang Trending Hot' },
+  { slug: 'phim-thuyet-minh', label: 'Phim Thuyết Minh' },
+  { slug: 'phim-long-tieng', label: 'Phim Lồng Tiếng' },
+  { slug: 'phim-vietsub', label: 'Phim Vietsub' },
   { slug: 'hanh-dong', label: 'Hành Động' },
   { slug: 'vien-tuong', label: 'Viễn Tưởng' },
   { slug: 'kinh-di', label: 'Kinh Dị' },
@@ -230,8 +273,10 @@ export const WORLD_GENRES = [
   { slug: 'am-nhac', label: 'Âm Nhạc' },
   { slug: 'tai-lieu', label: 'Tài Liệu' },
   { slug: 'kinh-dien', label: 'Kinh Điển' },
+  { slug: 'mien-tay', label: 'Miền Tây' },
   { slug: 'the-thao', label: 'Thể Thao' },
-  { slug: 'tre-em', label: 'Trẻ Em' }
+  { slug: 'tre-em', label: 'Trẻ Em' },
+  { slug: 'phim-ngan', label: 'Phim Ngắn' }
 ];
 
 export const CURATED_MOVIES = [

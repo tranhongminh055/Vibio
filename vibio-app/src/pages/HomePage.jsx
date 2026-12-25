@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Home,
@@ -14,13 +14,19 @@ import {
   X,
   Check,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Globe,
+  Layers
 } from 'lucide-react';
 import WatermarkWaveBg from '../components/WatermarkWaveBg';
 import {
   CURATED_MOVIES,
+  CONAN_CURATED,
+  WORLD_COUNTRIES,
+  WORLD_GENRES,
   fetchPhimApiCatalog,
-  fetchNguonCCatalog,
+  fetchNguonCMultiPage,
+  mergeUniqueMovies,
   searchAllMovies,
   stripVietnameseAccents
 } from '../data/movieCatalog';
@@ -32,115 +38,211 @@ const HOME_ROW_CONFIGS = [
     title: 'Đang Trending Toàn Cầu Hôm Nay',
     seeAll: '/tv-shows',
     url: 'https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=1',
-    limit: 24
+    limit: 64
   },
   {
     key: 'trending-2',
     title: 'Phim Hot Đề Xuất Toàn Thế Giới',
     seeAll: '/world',
     url: 'https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=2',
-    limit: 24
-  },
-  {
-    key: 'us-uk',
-    title: 'Phim Âu Mỹ & Hollywood Bom Tấn',
-    seeAll: '/world?country=au-my',
-    url: 'https://phimapi.com/v1/api/quoc-gia/au-my?limit=36',
-    limit: 36
-  },
-  {
-    key: 'korea',
-    title: 'Phim Hàn Quốc & K-Drama Hot',
-    seeAll: '/world?country=han-quoc',
-    url: 'https://phimapi.com/v1/api/quoc-gia/han-quoc?limit=36',
-    limit: 36
-  },
-  {
-    key: 'china',
-    title: 'Phim Trung Quốc & Cổ Trang',
-    seeAll: '/world?country=trung-quoc',
-    url: 'https://phimapi.com/v1/api/quoc-gia/trung-quoc?limit=36',
-    limit: 36
-  },
-  {
-    key: 'japan',
-    title: 'Phim Nhật Bản & Thế Giới Anime',
-    seeAll: '/world?country=nhat-ban',
-    url: 'https://phimapi.com/v1/api/quoc-gia/nhat-ban?limit=36',
-    limit: 36
+    limit: 64
   },
   {
     key: 'movies',
     title: 'Phim Điện Ảnh Tuyển Chọn',
     seeAll: '/movies',
-    url: 'https://phimapi.com/v1/api/danh-sach/phim-le?limit=36',
-    limit: 36
+    url: 'https://phimapi.com/v1/api/danh-sach/phim-le?limit=64',
+    limit: 64
   },
   {
     key: 'series',
     title: 'Phim Bộ Đang Hot',
     seeAll: '/series',
-    url: 'https://phimapi.com/v1/api/danh-sach/phim-bo?limit=36',
-    limit: 36
+    url: 'https://phimapi.com/v1/api/danh-sach/phim-bo?limit=64',
+    limit: 64
   },
   {
     key: 'anime',
     title: 'Hoạt Hình & Thiếu Nhi Toàn Cầu',
     seeAll: '/kids',
-    url: 'https://phimapi.com/v1/api/danh-sach/hoat-hinh?limit=36',
-    limit: 36
+    url: 'https://phimapi.com/v1/api/danh-sach/hoat-hinh?limit=64',
+    limit: 64
+  },
+  {
+    key: 'thuyet-minh',
+    title: 'Phim Thuyết Minh Tuyển Chọn',
+    seeAll: '/world?genre=phim-thuyet-minh',
+    url: 'https://phimapi.com/v1/api/danh-sach/phim-thuyet-minh?limit=64',
+    limit: 64
+  },
+  {
+    key: 'long-tieng',
+    title: 'Phim Lồng Tiếng Chọn Lọc',
+    seeAll: '/world?genre=phim-long-tieng',
+    url: 'https://phimapi.com/v1/api/danh-sach/phim-long-tieng?limit=64',
+    limit: 64
+  },
+  {
+    key: 'tv-shows-list',
+    title: 'TV Shows & Truyền Hình Thực Tế',
+    seeAll: '/tv',
+    url: 'https://phimapi.com/v1/api/danh-sach/tv-shows?limit=64',
+    limit: 64
+  },
+  {
+    key: 'us-uk',
+    title: 'Phim Âu Mỹ & Hollywood Bom Tấn',
+    seeAll: '/world?country=au-my',
+    url: 'https://phimapi.com/v1/api/quoc-gia/au-my?limit=64',
+    limit: 64
+  },
+  {
+    key: 'korea',
+    title: 'Phim Hàn Quốc & K-Drama Hot',
+    seeAll: '/world?country=han-quoc',
+    url: 'https://phimapi.com/v1/api/quoc-gia/han-quoc?limit=64',
+    limit: 64
+  },
+  {
+    key: 'china',
+    title: 'Phim Trung Quốc & Cổ Trang',
+    seeAll: '/world?country=trung-quoc',
+    url: 'https://phimapi.com/v1/api/quoc-gia/trung-quoc?limit=64',
+    limit: 64
+  },
+  {
+    key: 'japan',
+    title: 'Phim Nhật Bản & Thế Giới Anime',
+    seeAll: '/world?country=nhat-ban',
+    url: 'https://phimapi.com/v1/api/quoc-gia/nhat-ban?limit=64',
+    limit: 64
   },
   {
     key: 'vietnam',
     title: 'Phim Việt & Galaxy Play',
     seeAll: '/galaxy',
-    url: 'https://phimapi.com/v1/api/quoc-gia/viet-nam?limit=36',
-    limit: 36
+    url: 'https://phimapi.com/v1/api/quoc-gia/viet-nam?limit=64',
+    limit: 64
   },
   {
     key: 'thailand',
     title: 'Phim Thái Lan Tuyển Chọn',
     seeAll: '/world?country=thai-lan',
-    url: 'https://phimapi.com/v1/api/quoc-gia/thai-lan?limit=36',
-    limit: 36
-  },
-  {
-    key: 'uk-europe',
-    title: 'Phim Anh & Châu Âu',
-    seeAll: '/world?country=anh',
-    url: 'https://phimapi.com/v1/api/quoc-gia/anh?limit=36',
-    limit: 36
-  },
-  {
-    key: 'action',
-    title: 'Hành Động & Võ Thuật Nghẹt Thở',
-    seeAll: '/events',
-    url: 'https://phimapi.com/v1/api/the-loai/hanh-dong?limit=36',
-    limit: 36
-  },
-  {
-    key: 'scifi',
-    title: 'Khoa Học Viễn Tưởng & HBO GO',
-    seeAll: '/hbo',
-    url: 'https://phimapi.com/v1/api/the-loai/vien-tuong?limit=36',
-    limit: 36
-  },
-  {
-    key: 'horror',
-    title: 'Kinh Dị & Giật Gân',
-    seeAll: '/world?genre=kinh-di',
-    url: 'https://phimapi.com/v1/api/the-loai/kinh-di?limit=36',
-    limit: 36
+    url: 'https://phimapi.com/v1/api/quoc-gia/thai-lan?limit=64',
+    limit: 64
   },
   {
     key: 'nguonc-global',
     title: 'Kho Phim Tổng Hợp Toàn Cầu (NguonC)',
     seeAll: '/world',
     source: 'nguonc',
-    url: 'https://phim.nguonc.com/api/films/phim-moi-cap-nhat?page=1',
-    limit: 10
+    url: 'https://phim.nguonc.com/api/films/phim-moi-cap-nhat',
+    pages: [1, 2, 3]
   }
 ];
+
+const EXTRA_HOME_ROW_CONFIGS = [
+  {
+    key: 'trending-3',
+    title: 'Mới Cập Nhật Toàn Cầu (Trang 3)',
+    seeAll: '/world?page=3',
+    url: 'https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=3',
+    limit: 64
+  },
+  {
+    key: 'action',
+    title: 'Hành Động & Võ Thuật Nghẹt Thở',
+    seeAll: '/events',
+    url: 'https://phimapi.com/v1/api/the-loai/hanh-dong?limit=64',
+    limit: 64
+  },
+  {
+    key: 'scifi',
+    title: 'Khoa Học Viễn Tưởng & HBO GO',
+    seeAll: '/hbo',
+    url: 'https://phimapi.com/v1/api/the-loai/vien-tuong?limit=64',
+    limit: 64
+  },
+  {
+    key: 'horror',
+    title: 'Kinh Dị & Giật Gân',
+    seeAll: '/world?genre=kinh-di',
+    url: 'https://phimapi.com/v1/api/the-loai/kinh-di?limit=64',
+    limit: 64
+  },
+  {
+    key: 'romance',
+    title: 'Tình Cảm & Lãng Mạn',
+    seeAll: '/world?genre=tinh-cam',
+    url: 'https://phimapi.com/v1/api/the-loai/tinh-cam?limit=64',
+    limit: 64
+  },
+  {
+    key: 'comedy',
+    title: 'Hài Hước & Giải Trí',
+    seeAll: '/world?genre=hai-huoc',
+    url: 'https://phimapi.com/v1/api/the-loai/hai-huoc?limit=64',
+    limit: 64
+  },
+  {
+    key: 'nguonc-series',
+    title: 'Phim Bộ Tuyển Chọn (NguonC)',
+    seeAll: '/series',
+    source: 'nguonc',
+    url: 'https://phim.nguonc.com/api/films/danh-sach/phim-bo',
+    pages: [1, 2]
+  },
+  {
+    key: 'nguonc-movies',
+    title: 'Phim Lẻ Chiếu Rạp (NguonC)',
+    seeAll: '/movies',
+    source: 'nguonc',
+    url: 'https://phim.nguonc.com/api/films/danh-sach/phim-le',
+    pages: [1, 2]
+  },
+  {
+    key: 'nguonc-anime',
+    title: 'Hoạt Hình & Anime (NguonC)',
+    seeAll: '/kids',
+    source: 'nguonc',
+    url: 'https://phim.nguonc.com/api/films/danh-sach/hoat-hinh',
+    pages: [1, 2]
+  },
+  ...WORLD_GENRES.filter(
+    (g) =>
+      g.slug &&
+      ![
+        '__trending__',
+        'phim-thuyet-minh',
+        'phim-long-tieng',
+        'phim-vietsub',
+        'hanh-dong',
+        'vien-tuong',
+        'kinh-di',
+        'tinh-cam',
+        'hai-huoc'
+      ].includes(g.slug)
+  ).map((g) => ({
+    key: `genre-${g.slug}`,
+    title: `Thể Loại: ${g.label}`,
+    seeAll: `/world?genre=${g.slug}`,
+    url: `https://phimapi.com/v1/api/the-loai/${g.slug}?limit=64`,
+    limit: 64
+  })),
+  ...WORLD_COUNTRIES.filter(
+    (c) =>
+      c.slug &&
+      !['au-my', 'han-quoc', 'trung-quoc', 'nhat-ban', 'viet-nam', 'thai-lan'].includes(c.slug)
+  ).map((c) => ({
+    key: `country-${c.slug}`,
+    title: `Điện Ảnh ${c.label}`,
+    seeAll: `/world?country=${c.slug}`,
+    url: `https://phimapi.com/v1/api/quoc-gia/${c.slug}?limit=64`,
+    limit: 64
+  }))
+];
+
+const ALL_HOME_ROW_CONFIGS = [...HOME_ROW_CONFIGS, ...EXTRA_HOME_ROW_CONFIGS];
 
 const HomePage = () => {
   const [showVipModal, setShowVipModal] = useState(false);
@@ -153,8 +255,11 @@ const HomePage = () => {
   const [isSearching, setIsSearching] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [rowsData, setRowsData] = useState({});
-  const [rowsLoading, setRowsLoading] = useState(true);
+  const [loadingKeys, setLoadingKeys] = useState({});
+  const [revealedCount, setRevealedCount] = useState(HOME_ROW_CONFIGS.length + 6);
   const trackRefs = useRef({});
+  const fetchedKeysRef = useRef(new Set());
+  const loadMoreRef = useRef(null);
 
   const scrollRow = (key, direction) => {
     const el = trackRefs.current[key];
@@ -163,19 +268,41 @@ const HomePage = () => {
     el.scrollBy({ left: direction * offset, behavior: 'smooth' });
   };
 
-  /* Tải nhiều danh sách phim toàn thế giới cho trang chủ (cập nhật dần từng hàng) */
+  const visibleRowConfigs = useMemo(
+    () => ALL_HOME_ROW_CONFIGS.slice(0, revealedCount),
+    [revealedCount]
+  );
+
+  const curatedAllMovies = useMemo(
+    () => mergeUniqueMovies(CURATED_MOVIES, CONAN_CURATED),
+    []
+  );
+
+  /* Tải dần từng batch hàng phim toàn thế giới cho trang chủ */
   useEffect(() => {
+    const pendingConfigs = visibleRowConfigs.filter((cfg) => !fetchedKeysRef.current.has(cfg.key));
+    if (pendingConfigs.length === 0) return;
+
     const controller = new AbortController();
     let active = true;
 
-    async function loadCatalog() {
-      setRowsLoading(true);
+    pendingConfigs.forEach((cfg) => {
+      fetchedKeysRef.current.add(cfg.key);
+    });
+    setLoadingKeys((prev) => {
+      const next = { ...prev };
+      pendingConfigs.forEach((cfg) => {
+        next[cfg.key] = true;
+      });
+      return next;
+    });
+
+    async function loadBatch() {
       await Promise.all(
-        HOME_ROW_CONFIGS.map(async (cfg) => {
+        pendingConfigs.map(async (cfg) => {
           try {
             const items = cfg.source === 'nguonc'
-              ? await fetchNguonCCatalog(cfg.url, {
-                limit: cfg.limit,
+              ? await fetchNguonCMultiPage(cfg.url, cfg.pages || [1, 2], {
                 signal: controller.signal
               })
               : await fetchPhimApiCatalog(cfg.url, {
@@ -192,21 +319,39 @@ const HomePage = () => {
             if (active) {
               setRowsData((prev) => ({ ...prev, [cfg.key]: [] }));
             }
+          } finally {
+            if (active) {
+              setLoadingKeys((prev) => ({ ...prev, [cfg.key]: false }));
+            }
           }
         })
       );
-
-      if (active) {
-        setRowsLoading(false);
-      }
     }
 
-    loadCatalog();
+    loadBatch();
     return () => {
       active = false;
       controller.abort();
     };
-  }, []);
+  }, [visibleRowConfigs]);
+
+  /* Tự động mở thêm danh mục khi người dùng cuộn xuống cuối trang */
+  useEffect(() => {
+    const target = loadMoreRef.current;
+    if (!target || revealedCount >= ALL_HOME_ROW_CONFIGS.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setRevealedCount((prev) => Math.min(prev + 8, ALL_HOME_ROW_CONFIGS.length));
+        }
+      },
+      { rootMargin: '600px 0px' }
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [revealedCount]);
 
   /* Tìm kiếm trực tiếp trên kho phim nội bộ + PhimAPI + NguonC */
   useEffect(() => {
@@ -433,15 +578,51 @@ const HomePage = () => {
 
       {/* Movie Catalog Rows */}
       <main className="home-catalog">
+        {/* Quick Browse Bar: All Genres & Countries */}
+        <section className="quick-explore-bar" aria-label="Khám phá toàn bộ kho phim">
+          <div className="quick-explore-header">
+            <span className="quick-explore-title">
+              <Globe size={16} color="#00d23a" /> Kho Phim Toàn Thế Giới (31.000+ Phim • 36 Quốc Gia • 29 Thể Loại)
+            </span>
+            <Link to="/world" className="movie-row-see-all">
+              Khám phá tất cả <ChevronRight size={16} />
+            </Link>
+          </div>
+          <div className="quick-explore-chips">
+            {WORLD_GENRES.filter((g) => g.slug && g.slug !== '__trending__').map((g) => (
+              <Link
+                key={`chip-g-${g.slug}`}
+                to={`/world?genre=${g.slug}`}
+                className="explore-chip"
+              >
+                {g.label}
+              </Link>
+            ))}
+            {WORLD_COUNTRIES.filter((c) => c.slug).map((c) => (
+              <Link
+                key={`chip-c-${c.slug}`}
+                to={`/world?country=${c.slug}`}
+                className="explore-chip explore-chip--country"
+              >
+                {c.label}
+              </Link>
+            ))}
+          </div>
+        </section>
+
         {[
-          { key: 'curated', title: 'Độc Quyền & Bom Tấn VIBIO', seeAll: '/events', list: CURATED_MOVIES, isLoading: false },
-          ...HOME_ROW_CONFIGS.map((cfg) => ({
-            key: cfg.key,
-            title: cfg.title,
-            seeAll: cfg.seeAll,
-            list: rowsData[cfg.key] || [],
-            isLoading: rowsLoading && (rowsData[cfg.key] || []).length === 0
-          }))
+          { key: 'curated', title: 'Độc Quyền & Bom Tấn VIBIO', seeAll: '/events', list: curatedAllMovies, isLoading: false },
+          ...visibleRowConfigs.map((cfg) => {
+            const list = rowsData[cfg.key] || [];
+            const isLoading = Boolean(loadingKeys[cfg.key]) && list.length === 0;
+            return {
+              key: cfg.key,
+              title: cfg.title,
+              seeAll: cfg.seeAll,
+              list,
+              isLoading
+            };
+          })
         ].map((row) => {
           if (!row.isLoading && row.list.length === 0) return null;
           return (
@@ -537,6 +718,21 @@ const HomePage = () => {
             </section>
           );
         })}
+
+        {revealedCount < ALL_HOME_ROW_CONFIGS.length && (
+          <div className="load-all-rows-bar" ref={loadMoreRef}>
+            <button
+              type="button"
+              className="load-all-rows-btn"
+              onClick={() => setRevealedCount(ALL_HOME_ROW_CONFIGS.length)}
+            >
+              <Layers size={18} />
+              <span>
+                Tải tất cả danh mục còn lại ({ALL_HOME_ROW_CONFIGS.length - revealedCount} kho phim)
+              </span>
+            </button>
+          </div>
+        )}
       </main>
 
       {/* --- MODALS --- */}

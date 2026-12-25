@@ -9,12 +9,38 @@ import {
   WORLD_GENRES,
   fetchPhimApiCatalog,
   fetchPhimApiPage,
-  fetchNguonCCatalog,
+  fetchNguonCMultiPage,
+  mergeUniqueMovies,
   searchAllMovies,
   stripVietnameseAccents
 } from '../data/movieCatalog';
 import './HomePage.css';
 import './WatchPage.css';
+
+const SPECIAL_LIST_GENRES = new Set([
+  'phim-thuyet-minh',
+  'phim-long-tieng',
+  'phim-vietsub',
+  'phim-bo',
+  'phim-le',
+  'hoat-hinh',
+  'tv-shows'
+]);
+
+function getNguonCCategoryBaseUrl(title) {
+  switch (title) {
+    case 'Phim Bộ':
+      return 'https://phim.nguonc.com/api/films/danh-sach/phim-bo';
+    case 'Phim Điện Ảnh':
+      return 'https://phim.nguonc.com/api/films/danh-sach/phim-le';
+    case 'Thiếu nhi':
+      return 'https://phim.nguonc.com/api/films/danh-sach/hoat-hinh';
+    case 'Truyền hình':
+      return 'https://phim.nguonc.com/api/films/danh-sach/tv-shows';
+    default:
+      return 'https://phim.nguonc.com/api/films/phim-moi-cap-nhat';
+  }
+}
 
 function getCategoryEndpoint(title, page, country = '', genre = '') {
   const params = new URLSearchParams({ page: String(page), limit: '64' });
@@ -24,6 +50,11 @@ function getCategoryEndpoint(title, page, country = '', genre = '') {
       return `https://phimapi.com/v1/api/quoc-gia/${country}?${params.toString()}`;
     }
     return `https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${page}`;
+  }
+
+  if (SPECIAL_LIST_GENRES.has(genre)) {
+    if (country) params.set('country', country);
+    return `https://phimapi.com/v1/api/danh-sach/${genre}?${params.toString()}`;
   }
 
   let basePath = '';
@@ -184,33 +215,54 @@ const CategoryPage = ({ title }) => {
     if (title === 'TV Show') return;
 
     const controller = new AbortController();
-    const url = getCategoryEndpoint(title, page, urlCountry, urlGenre);
-    const shouldBlendTrending =
-      !urlCountry && !urlGenre && !url.includes('phim-moi-cap-nhat');
+    const apiPage1 = page * 2 - 1;
+    const apiPage2 = page * 2;
+    const url1 = getCategoryEndpoint(title, apiPage1, urlCountry, urlGenre);
+    const url2 = getCategoryEndpoint(title, apiPage2, urlCountry, urlGenre);
+    const isTrendingPrimary = url1.includes('phim-moi-cap-nhat');
+    const shouldBlendGlobal = !urlCountry && !urlGenre;
     setLoadingDynamic(true);
 
-    const primaryPromise = fetchPhimApiPage(url, { signal: controller.signal });
-    const trendingPromise = shouldBlendTrending
-      ? fetchPhimApiCatalog(`https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${page}`, {
+    const primaryPromise1 = fetchPhimApiPage(url1, { signal: controller.signal });
+    const primaryPromise2 = fetchPhimApiPage(url2, { signal: controller.signal }).catch(() => ({
+      items: [],
+      pagination: null
+    }));
+
+    const trendingPromise1 = shouldBlendGlobal && !isTrendingPrimary
+      ? fetchPhimApiCatalog(`https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${apiPage1}`, {
         signal: controller.signal
       }).catch(() => [])
       : Promise.resolve([]);
-    const nguoncPromise = shouldBlendTrending
-      ? fetchNguonCCatalog(`https://phim.nguonc.com/api/films/phim-moi-cap-nhat?page=${page}`, {
+    const trendingPromise2 = shouldBlendGlobal && !isTrendingPrimary
+      ? fetchPhimApiCatalog(`https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${apiPage2}`, {
         signal: controller.signal
       }).catch(() => [])
       : Promise.resolve([]);
 
-    Promise.all([primaryPromise, trendingPromise, nguoncPromise])
-      .then(([{ items, pagination }, trendItems, nguoncItems]) => {
-        setDynamicMovies(items);
-        setTrendingMovies([
-          ...trendItems.map((t) => ({ ...t, badge: t.badge || 'Trending' })),
-          ...nguoncItems
-        ]);
-        if (pagination?.totalPages && Number(pagination.totalPages) >= 1) {
-          setTotalPages(Number(pagination.totalPages));
-        } else if (items.length > 0) {
+    const nguoncStart = (page - 1) * 3 + 1;
+    const nguoncPages = [nguoncStart, nguoncStart + 1, nguoncStart + 2];
+    const nguoncPromise = shouldBlendGlobal
+      ? fetchNguonCMultiPage(getNguonCCategoryBaseUrl(title), nguoncPages, {
+        signal: controller.signal
+      }).catch(() => [])
+      : Promise.resolve([]);
+
+    Promise.all([primaryPromise1, primaryPromise2, trendingPromise1, trendingPromise2, nguoncPromise])
+      .then(([res1, res2, trend1, trend2, nguoncItems]) => {
+        const mergedPrimary = mergeUniqueMovies(res1.items, res2.items);
+        const mergedGlobal = mergeUniqueMovies(
+          [...trend1, ...trend2].map((t) => ({ ...t, badge: t.badge || 'Trending' })),
+          nguoncItems
+        );
+        setDynamicMovies(mergedPrimary);
+        setTrendingMovies(mergedGlobal);
+
+        const rawTotalPages = Number(res1.pagination?.totalPages || res2.pagination?.totalPages || 0);
+        if (rawTotalPages >= 1) {
+          const combinedPages = Math.max(1, Math.ceil(rawTotalPages / 2));
+          setTotalPages(combinedPages);
+        } else if (mergedPrimary.length > 0 || mergedGlobal.length > 0) {
           setTotalPages((prev) => Math.max(prev, page));
         }
       })
@@ -307,45 +359,22 @@ const CategoryPage = ({ title }) => {
       };
     });
   } else {
-    const curated = page === 1 && !urlCountry && !urlGenre ? getCuratedForCategory(title) : [];
-    const seenIds = new Set(curated.map((m) => String(m.id)));
-    const seenTitles = new Set(curated.map((m) => (m.rawTitle || m.title).toLowerCase()));
-    const combined = [...curated];
-    for (const item of [...dynamicMovies, ...trendingMovies]) {
-      const itemId = String(item.id);
-      const itemTitle = (item.rawTitle || item.title).toLowerCase();
-      if (!seenIds.has(itemId) && !seenTitles.has(itemTitle)) {
-        seenIds.add(itemId);
-        seenTitles.add(itemTitle);
-        combined.push(item);
-      }
-    }
-    movies = combined;
+    const curated =
+      page === 1 && !urlCountry && !urlGenre
+        ? mergeUniqueMovies(getCuratedForCategory(title), CURATED_MOVIES, CONAN_CURATED)
+        : [];
+    movies = mergeUniqueMovies(curated, dynamicMovies, trendingMovies);
   }
 
   const normalizedFilter = stripVietnameseAccents(filterText);
   let visibleMovies = movies;
   if (normalizedFilter) {
     const categoryCurated = title === 'TV Show' ? movies : getCuratedForCategory(title);
-    const localMatchPool = [...categoryCurated, ...CURATED_MOVIES, ...dynamicMovies, ...trendingMovies].filter((m) => {
+    const localMatchPool = [...categoryCurated, ...CURATED_MOVIES, ...CONAN_CURATED, ...dynamicMovies, ...trendingMovies].filter((m) => {
       const hay = stripVietnameseAccents(`${m.title || ''} ${m.rawTitle || ''} ${m.subtitle || ''} ${m.id || ''}`);
       return hay.includes(normalizedFilter);
     });
-    const allPool = [...localMatchPool, ...searchMovies];
-    const filteredIds = new Set();
-    const filteredTitles = new Set();
-    visibleMovies = [];
-
-    for (const m of allPool) {
-      if (!m || !m.id) continue;
-      const mId = String(m.id);
-      const keyTitle = stripVietnameseAccents(m.rawTitle || m.title || '');
-      if (!filteredIds.has(mId) && (!keyTitle || !filteredTitles.has(keyTitle))) {
-        filteredIds.add(mId);
-        if (keyTitle) filteredTitles.add(keyTitle);
-        visibleMovies.push(m);
-      }
-    }
+    visibleMovies = mergeUniqueMovies(localMatchPool, searchMovies);
   }
 
   const updateCategoryQuery = ({ nextPage = 1, nextCountry = urlCountry, nextGenre = urlGenre }) => {
@@ -485,6 +514,38 @@ const CategoryPage = ({ title }) => {
             </div>
           </div>
         </div>
+
+        {title !== 'TV Show' && (
+          <div className="cat-quick-pills" aria-label="Lọc nhanh quốc gia và thể loại">
+            <button
+              type="button"
+              onClick={() => updateCategoryQuery({ nextPage: 1, nextCountry: '', nextGenre: '' })}
+              className={`cat-quick-pill ${!urlCountry && !urlGenre ? 'cat-quick-pill--active' : ''}`}
+            >
+              Tất cả thế giới
+            </button>
+            {WORLD_GENRES.filter((g) => g.slug).map((g) => (
+              <button
+                key={`cat-g-${g.slug}`}
+                type="button"
+                onClick={() => updateCategoryQuery({ nextPage: 1, nextGenre: urlGenre === g.slug ? '' : g.slug })}
+                className={`cat-quick-pill ${urlGenre === g.slug ? 'cat-quick-pill--active' : ''}`}
+              >
+                {g.label}
+              </button>
+            ))}
+            {WORLD_COUNTRIES.filter((c) => c.slug).map((c) => (
+              <button
+                key={`cat-c-${c.slug}`}
+                type="button"
+                onClick={() => updateCategoryQuery({ nextPage: 1, nextCountry: urlCountry === c.slug ? '' : c.slug })}
+                className={`cat-quick-pill cat-quick-pill--country ${urlCountry === c.slug ? 'cat-quick-pill--active' : ''}`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div style={{
           display: 'grid',
