@@ -596,7 +596,7 @@ const CategoryPage = ({ title }) => {
                 style={{ position: 'relative', cursor: 'pointer', transition: 'transform 0.3s', textDecoration: 'none', color: 'inherit' }}
                 className="movie-card"
               >
-                <div style={{ position: 'relative', overflow: 'hidden', borderRadius: '10px', aspectRatio: '2/3', background: '#16161d' }}>
+                <div style={{ position: 'relative', overflow: 'hidden', borderRadius: '10px', width: '100%', aspectRatio: '2/3', background: '#16161d' }}>
                   <img
                     src={movie.image}
                     alt={movie.title}
@@ -604,7 +604,7 @@ const CategoryPage = ({ title }) => {
                     onError={(e) => {
                       e.currentTarget.src = '/bg-posters.png';
                     }}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', objectFit: 'cover', objectPosition: 'center' }}
                   />
                   <div
                     style={{
@@ -634,7 +634,7 @@ const CategoryPage = ({ title }) => {
                   )}
                 </div>
                 <div style={{ marginTop: '0.75rem' }}>
-                  <h3 style={{ fontSize: '0.98rem', fontWeight: '600', marginBottom: '0.25rem' }}>{movie.title}</h3>
+                  <h3 style={{ fontSize: '0.98rem', fontWeight: '600', marginBottom: '0.25rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: '2.5em' }}>{movie.title}</h3>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#ffb400', fontSize: '0.85rem' }}>
                     <Star size={14} fill="currentColor" /> {movie.rating}
                   </div>
