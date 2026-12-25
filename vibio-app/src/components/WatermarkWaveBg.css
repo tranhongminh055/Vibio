@@ -18,19 +18,20 @@
 }
 
 .wm-wave-bg--subtle .wm-watermark-field {
-  opacity: 0.45;
+  opacity: 0.72;
 }
 
 .wm-wave-bg--subtle .wm-waves-stage {
-  opacity: 0.55;
+  opacity: 0.78;
 }
 
 .wm-backdrop-posters {
   position: absolute;
   inset: -24px;
+  z-index: 0;
   background: url('/bg-posters.png') center / cover no-repeat;
-  opacity: 0.12;
-  filter: blur(3px) saturate(1.1);
+  opacity: 0.08;
+  filter: blur(4px) saturate(1.1);
   animation: wmPosterFloat 26s ease-in-out infinite alternate;
 }
 
@@ -38,6 +39,7 @@
   0% {
     transform: scale(1.03) translate3d(0, 0, 0);
   }
+
   100% {
     transform: scale(1.1) translate3d(-1.5%, -1%, 0);
   }
@@ -46,14 +48,13 @@
 .wm-aurora {
   position: absolute;
   inset: -40%;
-  background: conic-gradient(
-    from 140deg at 50% 50%,
-    rgba(229, 9, 20, 0.16),
-    transparent 28%,
-    rgba(0, 210, 58, 0.12) 52%,
-    transparent 76%,
-    rgba(229, 9, 20, 0.16)
-  );
+  z-index: 1;
+  background: conic-gradient(from 140deg at 50% 50%,
+      rgba(229, 9, 20, 0.2),
+      transparent 28%,
+      rgba(0, 210, 58, 0.16) 52%,
+      transparent 76%,
+      rgba(229, 9, 20, 0.2));
   filter: blur(70px);
   animation: wmAuroraSpin 24s linear infinite;
 }
@@ -68,6 +69,7 @@
 .wm-watermark-field {
   position: absolute;
   inset: -35%;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -94,20 +96,22 @@
   font-size: clamp(2.4rem, 4.4vw, 4.2rem);
   font-weight: 900;
   letter-spacing: 0.18em;
-  color: rgba(255, 255, 255, 0.045);
-  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.09);
-  text-shadow: 0 0 28px rgba(229, 9, 20, 0.12);
+  color: rgba(255, 255, 255, 0.1);
+  -webkit-text-stroke: 1.2px rgba(255, 255, 255, 0.22);
+  text-shadow: 0 0 28px rgba(229, 9, 20, 0.25);
 }
 
 .wm-watermark-o {
-  color: rgba(0, 210, 58, 0.12);
-  -webkit-text-stroke: 1px rgba(0, 210, 58, 0.24);
+  color: rgba(0, 210, 58, 0.28);
+  -webkit-text-stroke: 1.4px rgba(0, 210, 58, 0.52);
+  text-shadow: 0 0 24px rgba(0, 210, 58, 0.35);
 }
 
 @keyframes wmDriftRight {
   0% {
     transform: translateX(-14%);
   }
+
   100% {
     transform: translateX(0%);
   }
@@ -117,17 +121,20 @@
   0% {
     transform: translateX(0%);
   }
+
   100% {
     transform: translateX(-14%);
   }
 }
 
 @keyframes wmWaveBob {
+
   0%,
   100% {
     margin-top: 0px;
     opacity: 0.85;
   }
+
   50% {
     margin-top: -12px;
     opacity: 1;
@@ -139,8 +146,9 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -6%;
-  height: 62%;
+  bottom: 0;
+  height: 74%;
+  z-index: 4;
   overflow: hidden;
 }
 
@@ -153,19 +161,29 @@
   will-change: transform;
 }
 
+.wm-wave path {
+  vector-effect: non-scaling-stroke;
+}
+
 .wm-wave--1 {
-  fill: rgba(229, 9, 20, 0.24);
+  fill: rgba(229, 9, 20, 0.28);
+  stroke: rgba(255, 78, 88, 0.55);
+  stroke-width: 1.6px;
   animation: wmWaveSlide 14s linear infinite;
 }
 
 .wm-wave--2 {
-  fill: rgba(0, 210, 58, 0.13);
+  fill: rgba(0, 210, 58, 0.18);
+  stroke: rgba(0, 230, 64, 0.48);
+  stroke-width: 1.4px;
   height: 86%;
   animation: wmWaveSlideReverse 18s linear infinite;
 }
 
 .wm-wave--3 {
-  fill: rgba(255, 255, 255, 0.055);
+  fill: rgba(255, 255, 255, 0.075);
+  stroke: rgba(255, 255, 255, 0.25);
+  stroke-width: 1.1px;
   height: 70%;
   animation: wmWaveSlide 22s linear infinite;
 }
@@ -174,9 +192,11 @@
   0% {
     transform: translate3d(0, 0, 0);
   }
+
   50% {
     transform: translate3d(-25%, 10px, 0);
   }
+
   100% {
     transform: translate3d(-50%, 0, 0);
   }
@@ -186,9 +206,11 @@
   0% {
     transform: translate3d(-50%, 0, 0);
   }
+
   50% {
     transform: translate3d(-25%, -10px, 0);
   }
+
   100% {
     transform: translate3d(0, 0, 0);
   }
@@ -197,17 +219,17 @@
 .wm-vignette {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-      180deg,
-      rgba(5, 5, 7, 0.72) 0%,
-      rgba(5, 5, 7, 0.22) 45%,
-      rgba(5, 5, 7, 0.88) 88%,
-      #050507 100%
-    ),
-    radial-gradient(circle at center, transparent 35%, rgba(5, 5, 7, 0.72) 100%);
+  z-index: 2;
+  background: linear-gradient(180deg,
+      rgba(5, 5, 7, 0.5) 0%,
+      rgba(5, 5, 7, 0.12) 45%,
+      rgba(5, 5, 7, 0.48) 92%,
+      #050507 100%),
+    radial-gradient(circle at center, transparent 42%, rgba(5, 5, 7, 0.58) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .wm-backdrop-posters,
   .wm-aurora,
   .wm-watermark-row,
@@ -216,4 +238,3 @@
     animation: none !important;
   }
 }
-
