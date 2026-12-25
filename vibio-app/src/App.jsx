@@ -4,6 +4,8 @@ import LandingPage from './pages/LandingPage'
 import HomePage from './pages/HomePage'
 import CategoryPage from './pages/CategoryPage'
 import WatchPage from './pages/WatchPage'
+import SupportPage from './pages/SupportPage'
+import SupportAdminPage from './pages/SupportAdminPage'
 
 function App() {
   const router = createBrowserRouter([
@@ -23,6 +25,8 @@ function App() {
         { path: '/tv-shows', element: <CategoryPage title="Phim Xu Hướng" /> },
         { path: '/events', element: <CategoryPage title="Phim Hành Động" /> },
         { path: '/sports', element: <CategoryPage title="Phim Xu Hướng" /> },
+        { path: '/support', element: <SupportPage /> },
+        { path: '/support-admin', element: <SupportAdminPage /> },
         { path: '*', element: <Navigate to="/" replace /> },
       ],
     },

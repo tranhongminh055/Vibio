@@ -1,0 +1,125 @@
+.vibio-bell-wrap {
+  position: relative;
+}
+
+.vibio-bell-badge {
+  min-width: 17px;
+  width: auto;
+  height: 17px;
+  padding: 0 4px;
+  font-size: 0.68rem;
+  line-height: 1;
+}
+
+.vibio-bell-menu {
+  width: 340px !important;
+  max-width: 90vw;
+  padding: 0 !important;
+  overflow: hidden;
+  background: #14141c !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75) !important;
+}
+
+.vibio-bell-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.vibio-bell-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vibio-bell-action-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.vibio-bell-action-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.vibio-bell-list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.vibio-bell-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  transition: background 0.2s;
+}
+
+.vibio-bell-item--unread {
+  background: rgba(0, 210, 58, 0.08);
+}
+
+.vibio-bell-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.vibio-dot--read {
+  background: rgba(255, 255, 255, 0.25) !important;
+}
+
+.vibio-bell-preview {
+  color: rgba(255, 255, 255, 0.78) !important;
+  font-size: 0.82rem !important;
+  margin-top: 3px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vibio-bell-empty {
+  padding: 18px 14px !important;
+}
+
+.vibio-bell-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 14px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #00d23a;
+  background: rgba(0, 210, 58, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.2s;
+}
+
+.vibio-bell-footer:hover {
+  background: rgba(0, 210, 58, 0.16);
+}
+
+.vibio-spin {
+  animation: vibioBellSpin 0.9s linear infinite;
+}
+
+@keyframes vibioBellSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+

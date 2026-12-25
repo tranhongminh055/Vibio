@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
-import { Play, Star, Search, ChevronLeft, ChevronRight, X, Globe, Flame } from 'lucide-react';
+import { Play, Star, Search, ChevronLeft, ChevronRight, X, Globe, Flame, MessageCircle } from 'lucide-react';
 import WatermarkWaveBg from '../components/WatermarkWaveBg';
+import NotificationBell from '../components/NotificationBell';
 import {
   CURATED_MOVIES,
   CONAN_CURATED,
@@ -522,6 +523,7 @@ const CategoryPage = ({ title }) => {
                 </button>
               )}
             </div>
+            <NotificationBell />
           </div>
         </div>
 
@@ -833,6 +835,16 @@ const CategoryPage = ({ title }) => {
           </div>
         )}
       </div>
+
+      <Link
+        to="/support"
+        className="chat-fab"
+        style={{ bottom: '5.5rem', right: '2rem' }}
+        title="Chat hỗ trợ VIBIO"
+        aria-label="Mở trang chat hỗ trợ"
+      >
+        <MessageCircle size={26} />
+      </Link>
 
       <Link to="/home" style={{
         position: 'fixed',

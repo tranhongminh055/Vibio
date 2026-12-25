@@ -6,7 +6,6 @@ import {
   Box,
   Clock,
   Search,
-  Bell,
   Play,
   Info,
   MessageCircle,
@@ -19,6 +18,7 @@ import {
   Layers
 } from 'lucide-react';
 import WatermarkWaveBg from '../components/WatermarkWaveBg';
+import NotificationBell from '../components/NotificationBell';
 import {
   CURATED_MOVIES,
   CONAN_CURATED,
@@ -253,7 +253,6 @@ const HomePage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
   const [rowsData, setRowsData] = useState({});
   const [loadingKeys, setLoadingKeys] = useState({});
   const [revealedCount, setRevealedCount] = useState(HOME_ROW_CONFIGS.length);
@@ -283,11 +282,12 @@ const HomePage = () => {
   useEffect(() => {
     isMountedRef.current = true;
     const controller = new AbortController();
+    const fetchedKeys = fetchedKeysRef.current;
     mountAbortRef.current = controller;
     return () => {
       isMountedRef.current = false;
       controller.abort();
-      fetchedKeysRef.current.clear();
+      fetchedKeys.clear();
     };
   }, []);
 
@@ -501,29 +501,7 @@ const HomePage = () => {
               )}
             </div>
 
-            <div className="dropdown-container">
-              <button
-                className="icon-button notification-btn"
-                onClick={() => {
-                  setShowNotifications(!showNotifications);
-                }}
-              >
-                <Bell size={20} />
-                <span className="notification-badge">1</span>
-              </button>
-              {showNotifications && (
-                <div className="dropdown-menu notifications-menu">
-                  <div className="dropdown-header">Thông báo</div>
-                  <div className="dropdown-item">
-                    <div className="notification-dot"></div>
-                    <div className="notification-text">
-                      <p>Kho phim VIBIO vừa cập nhật hàng loạt phim mới!</p>
-                      <span>Vừa xong</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+            <NotificationBell />
           </div>
         </div>
 
@@ -585,9 +563,14 @@ const HomePage = () => {
           <div className="age-rating">T13</div>
         </div>
 
-        <button className="chat-fab">
+        <Link
+          to="/support"
+          className="chat-fab"
+          title="Chat hỗ trợ VIBIO"
+          aria-label="Mở trang chat hỗ trợ"
+        >
           <MessageCircle size={28} />
-        </button>
+        </Link>
       </div>
 
       {/* Movie Catalog Rows */}
