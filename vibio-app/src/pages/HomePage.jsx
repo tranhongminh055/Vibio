@@ -38,98 +38,98 @@ const HOME_ROW_CONFIGS = [
     title: 'Đang Trending Toàn Cầu Hôm Nay',
     seeAll: '/tv-shows',
     url: 'https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=1',
-    limit: 64
+    limit: 36
   },
   {
     key: 'trending-2',
     title: 'Phim Hot Đề Xuất Toàn Thế Giới',
     seeAll: '/world',
     url: 'https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=2',
-    limit: 64
+    limit: 36
   },
   {
     key: 'movies',
     title: 'Phim Điện Ảnh Tuyển Chọn',
     seeAll: '/movies',
-    url: 'https://phimapi.com/v1/api/danh-sach/phim-le?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/danh-sach/phim-le?limit=36',
+    limit: 36
   },
   {
     key: 'series',
     title: 'Phim Bộ Đang Hot',
     seeAll: '/series',
-    url: 'https://phimapi.com/v1/api/danh-sach/phim-bo?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/danh-sach/phim-bo?limit=36',
+    limit: 36
   },
   {
     key: 'anime',
     title: 'Hoạt Hình & Thiếu Nhi Toàn Cầu',
     seeAll: '/kids',
-    url: 'https://phimapi.com/v1/api/danh-sach/hoat-hinh?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/danh-sach/hoat-hinh?limit=36',
+    limit: 36
   },
   {
     key: 'thuyet-minh',
     title: 'Phim Thuyết Minh Tuyển Chọn',
     seeAll: '/world?genre=phim-thuyet-minh',
-    url: 'https://phimapi.com/v1/api/danh-sach/phim-thuyet-minh?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/danh-sach/phim-thuyet-minh?limit=36',
+    limit: 36
   },
   {
     key: 'long-tieng',
     title: 'Phim Lồng Tiếng Chọn Lọc',
     seeAll: '/world?genre=phim-long-tieng',
-    url: 'https://phimapi.com/v1/api/danh-sach/phim-long-tieng?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/danh-sach/phim-long-tieng?limit=36',
+    limit: 36
   },
   {
     key: 'tv-shows-list',
     title: 'TV Shows & Truyền Hình Thực Tế',
     seeAll: '/tv',
-    url: 'https://phimapi.com/v1/api/danh-sach/tv-shows?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/danh-sach/tv-shows?limit=36',
+    limit: 36
   },
   {
     key: 'us-uk',
     title: 'Phim Âu Mỹ & Hollywood Bom Tấn',
     seeAll: '/world?country=au-my',
-    url: 'https://phimapi.com/v1/api/quoc-gia/au-my?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/quoc-gia/au-my?limit=36',
+    limit: 36
   },
   {
     key: 'korea',
     title: 'Phim Hàn Quốc & K-Drama Hot',
     seeAll: '/world?country=han-quoc',
-    url: 'https://phimapi.com/v1/api/quoc-gia/han-quoc?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/quoc-gia/han-quoc?limit=36',
+    limit: 36
   },
   {
     key: 'china',
     title: 'Phim Trung Quốc & Cổ Trang',
     seeAll: '/world?country=trung-quoc',
-    url: 'https://phimapi.com/v1/api/quoc-gia/trung-quoc?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/quoc-gia/trung-quoc?limit=36',
+    limit: 36
   },
   {
     key: 'japan',
     title: 'Phim Nhật Bản & Thế Giới Anime',
     seeAll: '/world?country=nhat-ban',
-    url: 'https://phimapi.com/v1/api/quoc-gia/nhat-ban?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/quoc-gia/nhat-ban?limit=36',
+    limit: 36
   },
   {
     key: 'vietnam',
     title: 'Phim Việt & Galaxy Play',
     seeAll: '/galaxy',
-    url: 'https://phimapi.com/v1/api/quoc-gia/viet-nam?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/quoc-gia/viet-nam?limit=36',
+    limit: 36
   },
   {
     key: 'thailand',
     title: 'Phim Thái Lan Tuyển Chọn',
     seeAll: '/world?country=thai-lan',
-    url: 'https://phimapi.com/v1/api/quoc-gia/thai-lan?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/quoc-gia/thai-lan?limit=36',
+    limit: 36
   },
   {
     key: 'nguonc-global',
@@ -147,42 +147,42 @@ const EXTRA_HOME_ROW_CONFIGS = [
     title: 'Mới Cập Nhật Toàn Cầu (Trang 3)',
     seeAll: '/world?page=3',
     url: 'https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=3',
-    limit: 64
+    limit: 36
   },
   {
     key: 'action',
     title: 'Hành Động & Võ Thuật Nghẹt Thở',
     seeAll: '/events',
-    url: 'https://phimapi.com/v1/api/the-loai/hanh-dong?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/the-loai/hanh-dong?limit=36',
+    limit: 36
   },
   {
     key: 'scifi',
     title: 'Khoa Học Viễn Tưởng & HBO GO',
     seeAll: '/hbo',
-    url: 'https://phimapi.com/v1/api/the-loai/vien-tuong?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/the-loai/vien-tuong?limit=36',
+    limit: 36
   },
   {
     key: 'horror',
     title: 'Kinh Dị & Giật Gân',
     seeAll: '/world?genre=kinh-di',
-    url: 'https://phimapi.com/v1/api/the-loai/kinh-di?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/the-loai/kinh-di?limit=36',
+    limit: 36
   },
   {
     key: 'romance',
     title: 'Tình Cảm & Lãng Mạn',
     seeAll: '/world?genre=tinh-cam',
-    url: 'https://phimapi.com/v1/api/the-loai/tinh-cam?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/the-loai/tinh-cam?limit=36',
+    limit: 36
   },
   {
     key: 'comedy',
     title: 'Hài Hước & Giải Trí',
     seeAll: '/world?genre=hai-huoc',
-    url: 'https://phimapi.com/v1/api/the-loai/hai-huoc?limit=64',
-    limit: 64
+    url: 'https://phimapi.com/v1/api/the-loai/hai-huoc?limit=36',
+    limit: 36
   },
   {
     key: 'nguonc-series',
@@ -226,8 +226,8 @@ const EXTRA_HOME_ROW_CONFIGS = [
     key: `genre-${g.slug}`,
     title: `Thể Loại: ${g.label}`,
     seeAll: `/world?genre=${g.slug}`,
-    url: `https://phimapi.com/v1/api/the-loai/${g.slug}?limit=64`,
-    limit: 64
+    url: `https://phimapi.com/v1/api/the-loai/${g.slug}?limit=36`,
+    limit: 36
   })),
   ...WORLD_COUNTRIES.filter(
     (c) =>
@@ -237,8 +237,8 @@ const EXTRA_HOME_ROW_CONFIGS = [
     key: `country-${c.slug}`,
     title: `Điện Ảnh ${c.label}`,
     seeAll: `/world?country=${c.slug}`,
-    url: `https://phimapi.com/v1/api/quoc-gia/${c.slug}?limit=64`,
-    limit: 64
+    url: `https://phimapi.com/v1/api/quoc-gia/${c.slug}?limit=36`,
+    limit: 36
   }))
 ];
 
@@ -256,9 +256,11 @@ const HomePage = () => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [rowsData, setRowsData] = useState({});
   const [loadingKeys, setLoadingKeys] = useState({});
-  const [revealedCount, setRevealedCount] = useState(HOME_ROW_CONFIGS.length + 6);
+  const [revealedCount, setRevealedCount] = useState(HOME_ROW_CONFIGS.length);
   const trackRefs = useRef({});
   const fetchedKeysRef = useRef(new Set());
+  const mountAbortRef = useRef(null);
+  const isMountedRef = useRef(false);
   const loadMoreRef = useRef(null);
 
   const scrollRow = (key, direction) => {
@@ -278,13 +280,24 @@ const HomePage = () => {
     []
   );
 
-  /* Tải dần từng batch hàng phim toàn thế giới cho trang chủ */
+  useEffect(() => {
+    isMountedRef.current = true;
+    const controller = new AbortController();
+    mountAbortRef.current = controller;
+    return () => {
+      isMountedRef.current = false;
+      controller.abort();
+      fetchedKeysRef.current.clear();
+    };
+  }, []);
+
+  /* Tải theo hàng đợi giới hạn đồng thời, không hủy request đang chạy khi mở thêm hàng */
   useEffect(() => {
     const pendingConfigs = visibleRowConfigs.filter((cfg) => !fetchedKeysRef.current.has(cfg.key));
     if (pendingConfigs.length === 0) return;
 
-    const controller = new AbortController();
-    let active = true;
+    const controller = mountAbortRef.current;
+    if (!controller || controller.signal.aborted) return;
 
     pendingConfigs.forEach((cfg) => {
       fetchedKeysRef.current.add(cfg.key);
@@ -297,42 +310,43 @@ const HomePage = () => {
       return next;
     });
 
-    async function loadBatch() {
-      await Promise.all(
-        pendingConfigs.map(async (cfg) => {
-          try {
-            const items = cfg.source === 'nguonc'
-              ? await fetchNguonCMultiPage(cfg.url, cfg.pages || [1, 2], {
-                signal: controller.signal
-              })
-              : await fetchPhimApiCatalog(cfg.url, {
-                limit: cfg.limit,
-                signal: controller.signal
-              });
-            if (active) {
-              setRowsData((prev) => ({ ...prev, [cfg.key]: items }));
-            }
-          } catch (err) {
-            if (err.name !== 'AbortError') {
-              console.error(`Lỗi tải mục ${cfg.key}:`, err);
-            }
-            if (active) {
-              setRowsData((prev) => ({ ...prev, [cfg.key]: [] }));
-            }
-          } finally {
-            if (active) {
-              setLoadingKeys((prev) => ({ ...prev, [cfg.key]: false }));
-            }
+    const queue = [...pendingConfigs];
+    const concurrency = 5;
+
+    async function worker() {
+      while (queue.length > 0 && isMountedRef.current && !controller.signal.aborted) {
+        const cfg = queue.shift();
+        if (!cfg) break;
+        try {
+          const items = cfg.source === 'nguonc'
+            ? await fetchNguonCMultiPage(cfg.url, cfg.pages || [1, 2], {
+              signal: controller.signal
+            })
+            : await fetchPhimApiCatalog(cfg.url, {
+              limit: cfg.limit,
+              signal: controller.signal
+            });
+          if (isMountedRef.current && !controller.signal.aborted) {
+            setRowsData((prev) => ({ ...prev, [cfg.key]: items }));
           }
-        })
-      );
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            console.error(`Lỗi tải mục ${cfg.key}:`, err);
+          }
+          if (isMountedRef.current && !controller.signal.aborted) {
+            setRowsData((prev) => ({ ...prev, [cfg.key]: [] }));
+          }
+        } finally {
+          if (isMountedRef.current && !controller.signal.aborted) {
+            setLoadingKeys((prev) => ({ ...prev, [cfg.key]: false }));
+          }
+        }
+      }
     }
 
-    loadBatch();
-    return () => {
-      active = false;
-      controller.abort();
-    };
+    Array.from({ length: Math.min(concurrency, queue.length) }).forEach(() => {
+      worker();
+    });
   }, [visibleRowConfigs]);
 
   /* Tự động mở thêm danh mục khi người dùng cuộn xuống cuối trang */
@@ -343,10 +357,10 @@ const HomePage = () => {
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          setRevealedCount((prev) => Math.min(prev + 8, ALL_HOME_ROW_CONFIGS.length));
+          setRevealedCount((prev) => Math.min(prev + 6, ALL_HOME_ROW_CONFIGS.length));
         }
       },
-      { rootMargin: '600px 0px' }
+      { rootMargin: '300px 0px' }
     );
 
     observer.observe(target);

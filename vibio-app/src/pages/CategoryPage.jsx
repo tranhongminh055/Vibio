@@ -215,67 +215,77 @@ const CategoryPage = ({ title }) => {
     if (title === 'TV Show') return;
 
     const controller = new AbortController();
+    let active = true;
     const apiPage1 = page * 2 - 1;
     const apiPage2 = page * 2;
     const url1 = getCategoryEndpoint(title, apiPage1, urlCountry, urlGenre);
     const url2 = getCategoryEndpoint(title, apiPage2, urlCountry, urlGenre);
     const isTrendingPrimary = url1.includes('phim-moi-cap-nhat');
     const shouldBlendGlobal = !urlCountry && !urlGenre;
+
     setLoadingDynamic(true);
+    setDynamicMovies([]);
+    setTrendingMovies([]);
 
-    const primaryPromise1 = fetchPhimApiPage(url1, { signal: controller.signal });
-    const primaryPromise2 = fetchPhimApiPage(url2, { signal: controller.signal }).catch(() => ({
-      items: [],
-      pagination: null
-    }));
-
-    const trendingPromise1 = shouldBlendGlobal && !isTrendingPrimary
-      ? fetchPhimApiCatalog(`https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${apiPage1}`, {
-        signal: controller.signal
-      }).catch(() => [])
-      : Promise.resolve([]);
-    const trendingPromise2 = shouldBlendGlobal && !isTrendingPrimary
-      ? fetchPhimApiCatalog(`https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${apiPage2}`, {
-        signal: controller.signal
-      }).catch(() => [])
-      : Promise.resolve([]);
-
-    const nguoncStart = (page - 1) * 3 + 1;
-    const nguoncPages = [nguoncStart, nguoncStart + 1, nguoncStart + 2];
-    const nguoncPromise = shouldBlendGlobal
-      ? fetchNguonCMultiPage(getNguonCCategoryBaseUrl(title), nguoncPages, {
-        signal: controller.signal
-      }).catch(() => [])
-      : Promise.resolve([]);
-
-    Promise.all([primaryPromise1, primaryPromise2, trendingPromise1, trendingPromise2, nguoncPromise])
-      .then(([res1, res2, trend1, trend2, nguoncItems]) => {
-        const mergedPrimary = mergeUniqueMovies(res1.items, res2.items);
-        const mergedGlobal = mergeUniqueMovies(
-          [...trend1, ...trend2].map((t) => ({ ...t, badge: t.badge || 'Trending' })),
-          nguoncItems
-        );
-        setDynamicMovies(mergedPrimary);
-        setTrendingMovies(mergedGlobal);
-
-        const rawTotalPages = Number(res1.pagination?.totalPages || res2.pagination?.totalPages || 0);
-        if (rawTotalPages >= 1) {
-          const combinedPages = Math.max(1, Math.ceil(rawTotalPages / 2));
-          setTotalPages(combinedPages);
-        } else if (mergedPrimary.length > 0 || mergedGlobal.length > 0) {
+    fetchPhimApiPage(url1, { signal: controller.signal })
+      .then((res1) => {
+        if (!active) return;
+        setDynamicMovies((prev) => mergeUniqueMovies(res1.items, prev));
+        const rawTotal = Number(res1.pagination?.totalPages || 0);
+        if (rawTotal >= 1) {
+          setTotalPages(Math.max(1, Math.ceil(rawTotal / 2)));
+        } else if (res1.items.length > 0) {
           setTotalPages((prev) => Math.max(prev, page));
         }
+        setLoadingDynamic(false);
       })
       .catch((err) => {
+        if (!active) return;
         if (err.name !== 'AbortError') {
-          console.error('Error fetching dynamic movies:', err);
-          setDynamicMovies([]);
-          setTrendingMovies([]);
+          console.error('Error fetching primary page 1:', err);
+          setLoadingDynamic(false);
+        }
+      });
+
+    fetchPhimApiPage(url2, { signal: controller.signal })
+      .then((res2) => {
+        if (!active) return;
+        if (res2.items?.length) {
+          setDynamicMovies((prev) => mergeUniqueMovies(prev, res2.items));
         }
       })
-      .finally(() => setLoadingDynamic(false));
+      .catch(() => {});
 
-    return () => controller.abort();
+    if (shouldBlendGlobal) {
+      const nguoncStart = (page - 1) * 3 + 1;
+      const nguoncPages = [nguoncStart, nguoncStart + 1, nguoncStart + 2];
+      const globalTasks = [
+        !isTrendingPrimary
+          ? fetchPhimApiCatalog(`https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${apiPage1}`, {
+            signal: controller.signal
+          }).then((items) => items.map((t) => ({ ...t, badge: t.badge || 'Trending' }))).catch(() => [])
+          : Promise.resolve([]),
+        !isTrendingPrimary
+          ? fetchPhimApiCatalog(`https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${apiPage2}`, {
+            signal: controller.signal
+          }).then((items) => items.map((t) => ({ ...t, badge: t.badge || 'Trending' }))).catch(() => [])
+          : Promise.resolve([]),
+        fetchNguonCMultiPage(getNguonCCategoryBaseUrl(title), nguoncPages, {
+          signal: controller.signal
+        }).catch(() => [])
+      ];
+
+      Promise.all(globalTasks).then(([trend1, trend2, nguoncItems]) => {
+        if (!active) return;
+        setTrendingMovies(mergeUniqueMovies(trend1, trend2, nguoncItems));
+        setLoadingDynamic(false);
+      });
+    }
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [title, page, urlCountry, urlGenre]);
 
   useEffect(() => {
