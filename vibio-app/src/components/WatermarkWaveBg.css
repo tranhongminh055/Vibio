@@ -1,5 +1,5 @@
 /* ============================================================
-   WatermarkWaveBg.css — Animated VIBIO Watermark & Wave Backdrop
+   WatermarkWaveBg.css — Sleek Animated VIBIO Watermark & Wave Backdrop
    ============================================================ */
 
 .wm-wave-bg {
@@ -7,9 +7,10 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(circle at 20% 20%, rgba(229, 9, 20, 0.22), transparent 45%),
-    radial-gradient(circle at 80% 30%, rgba(0, 210, 58, 0.14), transparent 48%),
-    linear-gradient(160deg, #06060a 0%, #0b0b12 45%, #050507 100%);
+  background:
+    radial-gradient(ellipse 70% 55% at 22% 18%, rgba(229, 9, 20, 0.14), transparent 65%),
+    radial-gradient(ellipse 65% 50% at 82% 75%, rgba(0, 210, 58, 0.08), transparent 65%),
+    linear-gradient(170deg, #050508 0%, #090a10 50%, #050507 100%);
 }
 
 .wm-wave-bg--fixed {
@@ -18,45 +19,25 @@
 }
 
 .wm-wave-bg--subtle .wm-watermark-field {
-  opacity: 0.72;
+  opacity: 0.65;
 }
 
 .wm-wave-bg--subtle .wm-waves-stage {
-  opacity: 0.78;
-}
-
-.wm-backdrop-posters {
-  position: absolute;
-  inset: -24px;
-  z-index: 0;
-  background: url('/bg-posters.png') center / cover no-repeat;
-  opacity: 0.08;
-  filter: blur(4px) saturate(1.1);
-  animation: wmPosterFloat 26s ease-in-out infinite alternate;
-}
-
-@keyframes wmPosterFloat {
-  0% {
-    transform: scale(1.03) translate3d(0, 0, 0);
-  }
-
-  100% {
-    transform: scale(1.1) translate3d(-1.5%, -1%, 0);
-  }
+  opacity: 0.72;
 }
 
 .wm-aurora {
   position: absolute;
-  inset: -40%;
+  inset: -35%;
   z-index: 1;
-  background: conic-gradient(from 140deg at 50% 50%,
-      rgba(229, 9, 20, 0.2),
-      transparent 28%,
-      rgba(0, 210, 58, 0.16) 52%,
-      transparent 76%,
-      rgba(229, 9, 20, 0.2));
-  filter: blur(70px);
-  animation: wmAuroraSpin 24s linear infinite;
+  background: conic-gradient(from 130deg at 50% 50%,
+      rgba(229, 9, 20, 0.12),
+      transparent 30%,
+      rgba(255, 255, 255, 0.04) 52%,
+      transparent 75%,
+      rgba(229, 9, 20, 0.1));
+  filter: blur(80px);
+  animation: wmAuroraSpin 28s linear infinite;
 }
 
 @keyframes wmAuroraSpin {
@@ -65,46 +46,41 @@
   }
 }
 
-/* ——— Diagonal Animated Watermark Grid ——— */
+/* ——— Subtle Diagonal Animated Watermark Grid ——— */
 .wm-watermark-field {
   position: absolute;
-  inset: -35%;
-  z-index: 3;
+  inset: -40%;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3.4rem;
+  gap: 3.8rem;
   transform: rotate(-16deg);
   user-select: none;
+  mask-image: radial-gradient(ellipse 80% 75% at 50% 50%, rgba(0, 0, 0, 0.95) 20%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 75% at 50% 50%, rgba(0, 0, 0, 0.95) 20%, transparent 100%);
 }
 
 .wm-watermark-row {
   display: flex;
   align-items: center;
-  gap: 4.5rem;
+  gap: 5.5rem;
   white-space: nowrap;
-  animation: wmDriftRight 28s linear infinite, wmWaveBob 6s ease-in-out infinite;
+  animation: wmDriftRight 34s linear infinite, wmWaveBob 7s ease-in-out infinite;
   animation-delay: 0s, var(--row-delay, 0s);
 }
 
 .wm-watermark-row--alt {
-  animation: wmDriftLeft 32s linear infinite, wmWaveBob 7s ease-in-out infinite;
+  animation: wmDriftLeft 38s linear infinite, wmWaveBob 8s ease-in-out infinite;
   animation-delay: 0s, var(--row-delay, 0s);
 }
 
 .wm-watermark-item {
-  font-size: clamp(2.4rem, 4.4vw, 4.2rem);
-  font-weight: 900;
-  letter-spacing: 0.18em;
-  color: rgba(255, 255, 255, 0.1);
-  -webkit-text-stroke: 1.2px rgba(255, 255, 255, 0.22);
-  text-shadow: 0 0 28px rgba(229, 9, 20, 0.25);
-}
-
-.wm-watermark-o {
-  color: rgba(0, 210, 58, 0.28);
-  -webkit-text-stroke: 1.4px rgba(0, 210, 58, 0.52);
-  text-shadow: 0 0 24px rgba(0, 210, 58, 0.35);
+  font-size: clamp(1.4rem, 2.2vw, 2.1rem);
+  font-weight: 800;
+  letter-spacing: 0.34em;
+  color: rgba(255, 255, 255, 0.045);
+  -webkit-text-stroke: 0.7px rgba(255, 255, 255, 0.08);
 }
 
 @keyframes wmDriftRight {
@@ -132,23 +108,23 @@
   0%,
   100% {
     margin-top: 0px;
-    opacity: 0.85;
+    opacity: 0.78;
   }
 
   50% {
-    margin-top: -12px;
+    margin-top: -10px;
     opacity: 1;
   }
 }
 
-/* ——— Multi-layer Flowing Waves ——— */
+/* ——— Multi-layer Silky Flowing Waves ——— */
 .wm-waves-stage {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 74%;
-  z-index: 4;
+  height: 78%;
+  z-index: 3;
   overflow: hidden;
 }
 
@@ -161,31 +137,18 @@
   will-change: transform;
 }
 
-.wm-wave path {
-  vector-effect: non-scaling-stroke;
-}
-
 .wm-wave--1 {
-  fill: rgba(229, 9, 20, 0.28);
-  stroke: rgba(255, 78, 88, 0.55);
-  stroke-width: 1.6px;
-  animation: wmWaveSlide 14s linear infinite;
+  animation: wmWaveSlide 16s linear infinite;
 }
 
 .wm-wave--2 {
-  fill: rgba(0, 210, 58, 0.18);
-  stroke: rgba(0, 230, 64, 0.48);
-  stroke-width: 1.4px;
-  height: 86%;
-  animation: wmWaveSlideReverse 18s linear infinite;
+  height: 88%;
+  animation: wmWaveSlideReverse 22s linear infinite;
 }
 
 .wm-wave--3 {
-  fill: rgba(255, 255, 255, 0.075);
-  stroke: rgba(255, 255, 255, 0.25);
-  stroke-width: 1.1px;
-  height: 70%;
-  animation: wmWaveSlide 22s linear infinite;
+  height: 74%;
+  animation: wmWaveSlide 28s linear infinite;
 }
 
 @keyframes wmWaveSlide {
@@ -194,7 +157,7 @@
   }
 
   50% {
-    transform: translate3d(-25%, 10px, 0);
+    transform: translate3d(-25%, 8px, 0);
   }
 
   100% {
@@ -208,7 +171,7 @@
   }
 
   50% {
-    transform: translate3d(-25%, -10px, 0);
+    transform: translate3d(-25%, -8px, 0);
   }
 
   100% {
@@ -219,18 +182,16 @@
 .wm-vignette {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 4;
   background: linear-gradient(180deg,
-      rgba(5, 5, 7, 0.5) 0%,
-      rgba(5, 5, 7, 0.12) 45%,
-      rgba(5, 5, 7, 0.48) 92%,
-      #050507 100%),
-    radial-gradient(circle at center, transparent 42%, rgba(5, 5, 7, 0.58) 100%);
+      rgba(5, 5, 8, 0.45) 0%,
+      transparent 24%,
+      transparent 82%,
+      #050507 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
 
-  .wm-backdrop-posters,
   .wm-aurora,
   .wm-watermark-row,
   .wm-watermark-row--alt,
