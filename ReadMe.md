@@ -17,8 +17,7 @@
 
 ## Tính năng nổi bật
 
-- **Landing Page điện ảnh giàu hiệu ứng (`LandingPage`)**:
-  - Video nền trailer tự động phát kèm nút bật/tắt âm thanh, thanh tiến trình cuộn trang, ánh sáng spotlight theo con trỏ chuột (`--mx`, `--my`) và các quầng sáng chuyển động.
+- **Nền tảng nền động (`WatermarkWaveBg`)**: Nền sóng kết hợp lưới watermark `VIBIO` chuyển động mượt mà bằng CSS & SVG (không dùng video nền nặng), tối ưu băng thông tối đa.
   - Bộ đếm số liệu động (`useCountUp`) khi cuộn vào khung nhìn, băng chuyền poster vô hạn 2 chiều (3D Marquee), lưới tính năng Bento Grid có hiệu ứng sóng âm và Scroll Reveal (`IntersectionObserver`).
   - Khối **Khám phá chuyên mục** dạng tab tương tác với thẻ poster 3D, phần giới thiệu trải nghiệm miễn phí (không thu phí) và FAQ Accordion.
 - **Trang chủ kho phim phong phú (`HomePage`)**:
@@ -46,7 +45,7 @@
 - **Dịch vụ & API nội dung**:
   - `PhimAPI` (`phimapi.com`, `phimimg.com`, `player.phimapi.com`)
   - `Ophim` (`ophim1.com`) & `NguonC` (`phim.nguonc.com`) (tổng hợp dữ liệu bổ sung trong `WatchPage`)
-- **Hosting & SDK**: `Firebase` (`^11.10.0`), triển khai qua **Firebase Hosting** (`vibio-6d50b`)
+- **Hosting & Triển khai**: Triển khai qua **Vercel** (`vercel.json` cấu hình SPA rewrite & cache headers)
 
 ### Backend tùy chọn (`vibio-app/server/`)
 - **Runtime & Framework**: `Node.js`, `Express` (`^4.18.2`), `CORS`, `dotenv`
@@ -65,31 +64,30 @@ G:\VIBIO
     ├── package.json                   # Scripts & dependencies frontend
     ├── vite.config.js                 # Cấu hình Vite (dev server port 5174)
     ├── eslint.config.js               # Cấu hình ESLint (React + Hooks + Refresh)
-    ├── firebase.json                  # Cấu hình Firebase Hosting / Functions / Firestore
-    ├── .firebaserc                    # Liên kết project Firebase (vibio-6d50b)
-    ├── public/                        # Tài nguyên tĩnh (posters, SVG, video trailer nền)
+    ├── vercel.json                    # Cấu hình Vercel SPA rewrite & Cache-Control
+    ├── public/                        # Tài nguyên tĩnh (posters, SVG)
     ├── src/
     │   ├── App.jsx                    # Khai báo router và bọc toàn bộ với FrameLayout
     │   ├── main.jsx                   # Điểm khởi chạy React
     │   ├── index.css                  # Biến màu, reset CSS, modal styles
-    │   ├── firebase.js                # Khởi tạo Firebase app/analytics/auth/firestore
     │   ├── components/
     │   │   ├── FrameLayout.jsx        # Khung giữ bố cục desktop trên màn hình hẹp/mobile
-    │   │   └── FrameLayout.css
+    │   │   ├── FrameLayout.css
+    │   │   ├── WatermarkWaveBg.jsx    # Nền động sóng & watermark VIBIO
+    │   │   └── WatermarkWaveBg.css
     │   ├── data/
-    │   │   ├── movieCatalog.js        # Kho phim tuyển chọn (CURATED_MOVIES, CONAN_CURATED) & helper PhimAPI
+    │   │   ├── movieCatalog.js        # Kho phim tuyển chọn, tìm kiếm đa nguồn & filter toàn cầu
     │   │   ├── attackOnTitanData.js   # Dữ liệu các mùa/tập Attack on Titan
     │   │   ├── saoData.js             # Dữ liệu Sword Art Online
     │   │   └── attackData.js
     │   └── pages/
     │       ├── LandingPage.jsx        # Trang giới thiệu đầu tiên (animated landing page)
     │       ├── LandingPage.css
-    │       ├── HomePage.jsx           # Trang chủ với Hero + 7 hàng phim + tìm kiếm live
+    │       ├── HomePage.jsx           # Trang chủ với Hero + 15+ hàng phim + tìm kiếm đa nguồn
     │       ├── HomePage.css
-    │       ├── CategoryPage.jsx       # Trang danh mục phim, phân trang & lọc nhanh toàn cục
-    │       └── WatchPage.jsx          # Trang xem phim, chọn phần/tập, thông tin chi tiết
+    │       ├── CategoryPage.jsx       # Trang danh mục phim, số trang, lọc quốc gia/thể loại & tìm kiếm toàn kho
+    │       └── WatchPage.jsx          # Trang xem phim HLS (`hls.js`), tự động chuyển tập/phim, chọn phần/tập
     │       └── WatchPage.css
-    ├── functions/                     # Cloud Functions for Firebase (template)
     └── server/                        # Backend Express API & scripts CSDL (tùy chọn)
         ├── server.js
         ├── db.js
@@ -156,17 +154,17 @@ Bản build hoàn chỉnh sẽ được xuất ra thư mục `vibio-app/dist/`.
 
 ---
 
-## Build & Deploy lên Firebase Hosting
+## Build & Deploy lên Vercel
 
-Dự án được cấu hình sẵn trong `vibio-app/firebase.json` (thư mục public là `dist`, rewrite `**` -> `/index.html`) và `vibio-app/.firebaserc` (project ID: `vibio-6d50b`).
+Dự án được cấu hình sẵn trong `vibio-app/vercel.json` (SPA rewrite `/(.*)` → `/index.html`, `no-cache` cho `index.html`, cache 1 năm cho `/assets/**`).
 
 ```powershell
 cd g:\VIBIO\vibio-app
 npm run build
-firebase deploy --only hosting
+npx vercel --prod
 ```
 
-> Lưu ý: Nếu chưa đăng nhập Firebase CLI trên máy, chạy `firebase login` trước khi deploy. Để deploy cả Hosting, Functions và Firestore, dùng `firebase deploy`.
+> Hoặc kết nối repo GitHub trên [vercel.com/new](https://vercel.com/new) với **Root Directory** là `vibio-app`, **Build Command** là `npm run build` và **Output Directory** là `dist`.
 
 ---
 
