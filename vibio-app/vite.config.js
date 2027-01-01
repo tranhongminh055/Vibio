@@ -182,6 +182,13 @@ function vibioSeoPrerenderPlugin() {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), vibioSeoPrerenderPlugin()],
+  build: {
+    sourcemap: false,
+    minify: 'esbuild',
+  },
+  esbuild: {
+    drop: ['console', 'debugger'],
+  },
   server: {
     port: 5174,
   },

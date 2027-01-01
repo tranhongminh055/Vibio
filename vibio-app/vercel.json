@@ -1,64 +1,77 @@
 {
   "trailingSlash": false,
   "rewrites": [
+    { "source": "/home", "destination": "/home.html" },
+    { "source": "/series", "destination": "/series.html" },
+    { "source": "/movies", "destination": "/movies.html" },
+    { "source": "/kids", "destination": "/kids.html" },
+    { "source": "/world", "destination": "/world.html" },
+    { "source": "/tv", "destination": "/tv.html" },
+    { "source": "/hbo", "destination": "/hbo.html" },
+    { "source": "/galaxy", "destination": "/galaxy.html" },
+    { "source": "/tv-shows", "destination": "/tv-shows.html" },
+    { "source": "/events", "destination": "/events.html" },
+    { "source": "/sports", "destination": "/sports.html" },
+    { "source": "/support", "destination": "/support.html" },
+    { "source": "/support-admin", "destination": "/support-admin.html" },
+    { "source": "/((?!api/).*)", "destination": "/spa-fallback.html" }
+  ],
+  "headers": [
     {
-      "source": "/home",
-      "destination": "/home.html"
-    },
-    {
-      "source": "/series",
-      "destination": "/series.html"
-    },
-    {
-      "source": "/movies",
-      "destination": "/movies.html"
-    },
-    {
-      "source": "/kids",
-      "destination": "/kids.html"
-    },
-    {
-      "source": "/world",
-      "destination": "/world.html"
-    },
-    {
-      "source": "/tv",
-      "destination": "/tv.html"
-    },
-    {
-      "source": "/hbo",
-      "destination": "/hbo.html"
-    },
-    {
-      "source": "/galaxy",
-      "destination": "/galaxy.html"
-    },
-    {
-      "source": "/tv-shows",
-      "destination": "/tv-shows.html"
-    },
-    {
-      "source": "/events",
-      "destination": "/events.html"
-    },
-    {
-      "source": "/sports",
-      "destination": "/sports.html"
-    },
-    {
-      "source": "/support",
-      "destination": "/support.html"
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
+        },
+        {
+          "key": "X-DNS-Prefetch-Control",
+          "value": "off"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: blob:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+        }
+      ]
     },
     {
       "source": "/support-admin",
-      "destination": "/support-admin.html"
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     },
     {
-      "source": "/((?!api/).*)",
-      "destination": "/spa-fallback.html"
-    }
-  ],
-  "headers": [
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
     {
       "source": "/index.html",
       "headers": [

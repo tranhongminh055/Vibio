@@ -130,7 +130,7 @@ const SupportAdminPage = () => {
             </Link>
             <div className="support-brand">
               <span className="support-brand-logo">VIBIO ADMIN</span>
-              <span className="support-brand-tag">Quản lý &amp; Phản hồi Hỗ Trợ (mt1479233@gmail.com)</span>
+              <span className="support-brand-tag">Quản lý &amp; Phản hồi Hỗ Trợ</span>
             </div>
           </div>
 
@@ -151,7 +151,7 @@ const SupportAdminPage = () => {
           <form className="support-admin-login" onSubmit={handleLogin}>
             <Lock size={34} color="#00d23a" />
             <h2>Đăng nhập Quản trị Hỗ Trợ</h2>
-            <p>Nhập mật khẩu quản trị (`ADMIN_REPLY_SECRET` hoặc Gmail App Password đã cài trên Vercel).</p>
+            <p>Nhập khóa xác thực quản trị để truy cập bảng điều khiển hỗ trợ.</p>
             <input
               type="password"
               value={secretInput}

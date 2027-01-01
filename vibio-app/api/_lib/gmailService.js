@@ -221,7 +221,7 @@ export async function syncAdminRepliesFromGmail({ force = false } = {}) {
   if (!mailConfigured || !dbConfigured) return { synced: 0 };
 
   const now = Date.now();
-  if (!force && now - lastSyncAt < 12000) {
+  if (!force && now - lastSyncAt < 30000) {
     return { synced: 0, cached: true };
   }
   if (syncPromise) return syncPromise;

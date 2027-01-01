@@ -1,3 +1,9 @@
+import crypto from 'node:crypto';
+import {
+  isValidClientToken,
+  isValidTicketCode
+} from './security.js';
+
 const DEFAULT_SUPABASE_URL = 'https://tvxgincgialvhjitvbtb.supabase.co';
 const DEFAULT_ADMIN_EMAIL = 'mt1479233@gmail.com';
 
@@ -28,7 +34,7 @@ export function getSupportEnv() {
 export async function sbFetch(path, { method = 'GET', body, headers = {} } = {}) {
   const { supabaseUrl, supabaseServiceKey } = getSupportEnv();
   if (!supabaseServiceKey) {
-    throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY environment variable');
+    throw new Error('Database service unavailable');
   }
 
   const authHeaders = supabaseServiceKey.startsWith('sb_secret_')
@@ -58,19 +64,19 @@ export async function sbFetch(path, { method = 'GET', body, headers = {} } = {})
   }
 
   if (!res.ok) {
-    const msg = data?.message || data?.error || `Supabase HTTP ${res.status}`;
-    throw new Error(msg);
+    throw new Error(`Database request failed (${res.status})`);
   }
 
   return data;
 }
 
 export function generateTicketCode() {
-  const num = Math.floor(100000 + Math.random() * 900000);
+  const num = crypto.randomInt(100000, 1000000);
   return `VB-${num}`;
 }
 
 export async function getTicketByCode(ticketCode) {
+  if (!isValidTicketCode(ticketCode)) return null;
   const rows = await sbFetch(
     `support_tickets?ticket_code=eq.${encodeURIComponent(ticketCode)}&select=*&limit=1`
   );
@@ -84,10 +90,15 @@ export async function createOrReuseTicket({
   userEmail,
   subject
 }) {
-  if (ticketCode) {
+  if (!isValidClientToken(clientToken)) {
+    throw new Error('Invalid client session');
+  }
+
+  if (ticketCode && isValidTicketCode(ticketCode)) {
     const existing = await getTicketByCode(ticketCode);
-    if (existing) {
-      await sbFetch(`support_tickets?id=eq.${existing.id}`, {
+    // Strict ownership check: only owner with matching client_token may append to existing ticket
+    if (existing && existing.client_token === clientToken) {
+      await sbFetch(`support_tickets?id=eq.${Number(existing.id)}`, {
         method: 'PATCH',
         body: {
           status: 'open',
@@ -123,6 +134,11 @@ export async function appendMessage({
   body,
   emailMessageId = null
 }) {
+  const numericId = Number(ticketId);
+  if (!Number.isInteger(numericId) || numericId <= 0) {
+    throw new Error('Invalid ticket reference');
+  }
+
   if (emailMessageId) {
     const existing = await sbFetch(
       `support_messages?email_message_id=eq.${encodeURIComponent(emailMessageId)}&select=id&limit=1`
@@ -135,7 +151,7 @@ export async function appendMessage({
   const inserted = await sbFetch('support_messages', {
     method: 'POST',
     body: {
-      ticket_id: ticketId,
+      ticket_id: numericId,
       sender_role: senderRole,
       sender_name: senderName,
       body,
@@ -143,7 +159,7 @@ export async function appendMessage({
     }
   });
 
-  await sbFetch(`support_tickets?id=eq.${ticketId}`, {
+  await sbFetch(`support_tickets?id=eq.${numericId}`, {
     method: 'PATCH',
     body: {
       status: senderRole === 'admin' ? 'replied' : 'open',
@@ -159,7 +175,7 @@ export async function createReplyNotification({ ticket, replyBody }) {
   const inserted = await sbFetch('support_notifications', {
     method: 'POST',
     body: {
-      ticket_id: ticket.id,
+      ticket_id: Number(ticket.id),
       client_token: ticket.client_token,
       user_email: ticket.user_email,
       title: `Phản hồi mới (#${ticket.ticket_code})`,
@@ -170,28 +186,20 @@ export async function createReplyNotification({ ticket, replyBody }) {
   return inserted?.[0] || null;
 }
 
-export async function getTicketsForClient({ clientToken, userEmail }) {
-  const filters = [];
-  if (clientToken) {
-    filters.push(`client_token.eq.${clientToken}`);
-  }
-  if (userEmail) {
-    filters.push(`user_email.eq.${userEmail.toLowerCase()}`);
-  }
-  if (filters.length === 0) return [];
-
-  const query = filters.length === 1
-    ? filters[0].replace('.eq.', '=eq.')
-    : `or=(${filters.join(',')})`;
+// Strict client_token scoping — prevents IDOR & PostgREST filter injection
+export async function getTicketsForClient({ clientToken }) {
+  if (!isValidClientToken(clientToken)) return [];
 
   const tickets = await sbFetch(
-    `support_tickets?${query}&select=*&order=is_pinned.desc,last_message_at.desc&limit=30`
+    `support_tickets?client_token=eq.${encodeURIComponent(clientToken)}&select=id,ticket_code,user_name,user_email,subject,status,is_pinned,last_message_at,created_at&order=is_pinned.desc,last_message_at.desc&limit=30`
   );
   if (!tickets?.length) return [];
 
-  const ticketIds = tickets.map((t) => t.id).join(',');
+  const ticketIds = tickets.map((t) => Number(t.id)).filter(Number.isInteger).join(',');
+  if (!ticketIds) return [];
+
   const messages = await sbFetch(
-    `support_messages?ticket_id=in.(${ticketIds})&select=*&order=created_at.asc`
+    `support_messages?ticket_id=in.(${ticketIds})&select=id,ticket_id,sender_role,sender_name,body,created_at&order=created_at.asc`
   );
 
   const byTicket = new Map();
@@ -208,13 +216,15 @@ export async function getTicketsForClient({ clientToken, userEmail }) {
 
 export async function getAllTicketsForAdmin() {
   const tickets = await sbFetch(
-    'support_tickets?select=*&order=is_pinned.desc,last_message_at.desc&limit=60'
+    'support_tickets?select=id,ticket_code,user_name,user_email,subject,status,is_pinned,last_message_at,created_at&order=is_pinned.desc,last_message_at.desc&limit=60'
   );
   if (!tickets?.length) return [];
 
-  const ticketIds = tickets.map((t) => t.id).join(',');
+  const ticketIds = tickets.map((t) => Number(t.id)).filter(Number.isInteger).join(',');
+  if (!ticketIds) return [];
+
   const messages = await sbFetch(
-    `support_messages?ticket_id=in.(${ticketIds})&select=*&order=created_at.asc`
+    `support_messages?ticket_id=in.(${ticketIds})&select=id,ticket_id,sender_role,sender_name,body,created_at&order=created_at.asc`
   );
 
   const byTicket = new Map();
@@ -229,18 +239,13 @@ export async function getAllTicketsForAdmin() {
   }));
 }
 
-export async function listClientNotifications({ clientToken, userEmail }) {
-  const filters = [];
-  if (clientToken) filters.push(`client_token.eq.${clientToken}`);
-  if (userEmail) filters.push(`user_email.eq.${userEmail.toLowerCase()}`);
-  if (filters.length === 0) return { unreadCount: 0, notifications: [] };
-
-  const query = filters.length === 1
-    ? filters[0].replace('.eq.', '=eq.')
-    : `or=(${filters.join(',')})`;
+export async function listClientNotifications({ clientToken }) {
+  if (!isValidClientToken(clientToken)) {
+    return { unreadCount: 0, notifications: [] };
+  }
 
   const rows = await sbFetch(
-    `support_notifications?${query}&select=*,support_tickets(ticket_code,subject,status)&order=created_at.desc&limit=30`
+    `support_notifications?client_token=eq.${encodeURIComponent(clientToken)}&select=id,ticket_id,title,preview,is_read,created_at,support_tickets(ticket_code,subject,status)&order=created_at.desc&limit=30`
   );
 
   const list = rows || [];
@@ -248,29 +253,29 @@ export async function listClientNotifications({ clientToken, userEmail }) {
   return { unreadCount, notifications: list };
 }
 
-export async function markClientNotificationsRead({ clientToken, userEmail, notificationId }) {
-  if (notificationId) {
-    await sbFetch(`support_notifications?id=eq.${Number(notificationId)}`, {
+export async function markClientNotificationsRead({ clientToken, notificationId }) {
+  if (!isValidClientToken(clientToken)) {
+    return { unreadCount: 0, notifications: [] };
+  }
+
+  const encodedToken = encodeURIComponent(clientToken);
+  if (notificationId !== null && notificationId !== undefined) {
+    const numId = Number(notificationId);
+    if (!Number.isInteger(numId) || numId <= 0) {
+      return listClientNotifications({ clientToken });
+    }
+    // Enforce ownership: must match BOTH id and client_token
+    await sbFetch(`support_notifications?id=eq.${numId}&client_token=eq.${encodedToken}`, {
       method: 'PATCH',
       body: { is_read: true }
     });
-    return listClientNotifications({ clientToken, userEmail });
+    return listClientNotifications({ clientToken });
   }
 
-  const filters = [];
-  if (clientToken) filters.push(`client_token.eq.${clientToken}`);
-  if (userEmail) filters.push(`user_email.eq.${userEmail.toLowerCase()}`);
-  if (filters.length === 0) return { unreadCount: 0, notifications: [] };
-
-  const query = filters.length === 1
-    ? filters[0].replace('.eq.', '=eq.')
-    : `or=(${filters.join(',')})`;
-
-  await sbFetch(`support_notifications?${query}&is_read=eq.false`, {
+  await sbFetch(`support_notifications?client_token=eq.${encodedToken}&is_read=eq.false`, {
     method: 'PATCH',
     body: { is_read: true }
   });
 
-  return listClientNotifications({ clientToken, userEmail });
+  return listClientNotifications({ clientToken });
 }
-

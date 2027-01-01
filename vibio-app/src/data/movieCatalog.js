@@ -1,3 +1,5 @@
+import { mediaProxyUrl } from '../utils/mediaApi';
+
 const PHIMAPI_IMAGE_DOMAIN = 'https://phimimg.com';
 
 export function resolvePosterUrl(url, domain = PHIMAPI_IMAGE_DOMAIN) {
@@ -30,19 +32,21 @@ export function normalizePhimApiItems(rawData, limit) {
   });
 }
 
-export async function fetchPhimApiCatalog(url, { limit, signal } = {}) {
-  const res = await fetch(url, { signal });
+export async function fetchPhimApiCatalog(pathOrUrl, { limit, signal } = {}) {
+  const target = pathOrUrl.startsWith('/') ? mediaProxyUrl('s1', pathOrUrl) : pathOrUrl;
+  const res = await fetch(target, { signal });
   if (!res.ok) {
-    throw new Error(`PhimAPI HTTP ${res.status}`);
+    throw new Error(`Catalog HTTP ${res.status}`);
   }
   const data = await res.json();
   return normalizePhimApiItems(data, limit);
 }
 
-export async function fetchPhimApiPage(url, { limit, signal } = {}) {
-  const res = await fetch(url, { signal });
+export async function fetchPhimApiPage(pathOrUrl, { limit, signal } = {}) {
+  const target = pathOrUrl.startsWith('/') ? mediaProxyUrl('s1', pathOrUrl) : pathOrUrl;
+  const res = await fetch(target, { signal });
   if (!res.ok) {
-    throw new Error(`PhimAPI HTTP ${res.status}`);
+    throw new Error(`Catalog HTTP ${res.status}`);
   }
   const data = await res.json();
   return {
@@ -103,10 +107,11 @@ export function mergeUniqueMovies(...lists) {
   return merged;
 }
 
-export async function fetchNguonCCatalog(url, { limit, signal } = {}) {
-  const res = await fetch(url, { signal });
+export async function fetchNguonCCatalog(pathOrUrl, { limit, signal } = {}) {
+  const target = pathOrUrl.startsWith('/') ? mediaProxyUrl('s2', pathOrUrl) : pathOrUrl;
+  const res = await fetch(target, { signal });
   if (!res.ok) {
-    throw new Error(`NguonC HTTP ${res.status}`);
+    throw new Error(`Catalog HTTP ${res.status}`);
   }
   const data = await res.json();
   const items = normalizeNguonCItems(data);
@@ -140,12 +145,12 @@ export async function searchAllMovies(keyword, { page = 1, signal, extraLocal = 
       : [];
 
   const phimApiPage1Promise = fetchPhimApiPage(
-    `https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(q)}&page=${page}&limit=64`,
+    `/v1/api/tim-kiem?keyword=${encodeURIComponent(q)}&page=${page}&limit=64`,
     { signal }
   ).catch(() => ({ items: [], pagination: null }));
 
   const nguonCPromise = fetch(
-    `https://phim.nguonc.com/api/films/search?keyword=${encodeURIComponent(q)}&page=${page}`,
+    mediaProxyUrl('s2', `/api/films/search?keyword=${encodeURIComponent(q)}&page=${page}`),
     { signal }
   )
     .then((r) => (r.ok ? r.json() : null))
@@ -160,7 +165,7 @@ export async function searchAllMovies(keyword, { page = 1, signal, extraLocal = 
   if (page === 1 && totalPages >= 2) {
     try {
       const phimPage2 = await fetchPhimApiPage(
-        `https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(q)}&page=2&limit=64`,
+        `/v1/api/tim-kiem?keyword=${encodeURIComponent(q)}&page=2&limit=64`,
         { signal }
       );
       phimItems = [...phimItems, ...(phimPage2.items || [])];
@@ -176,11 +181,11 @@ export async function searchAllMovies(keyword, { page = 1, signal, extraLocal = 
     if (shortQ && shortQ.toLowerCase() !== q.toLowerCase() && shortQ.length >= 3) {
       const [pShort, nShort] = await Promise.all([
         fetchPhimApiCatalog(
-          `https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(shortQ)}&page=1&limit=24`,
+          `/v1/api/tim-kiem?keyword=${encodeURIComponent(shortQ)}&page=1&limit=24`,
           { signal }
         ).catch(() => []),
         fetchNguonCCatalog(
-          `https://phim.nguonc.com/api/films/search?keyword=${encodeURIComponent(shortQ)}&page=1`,
+          `/api/films/search?keyword=${encodeURIComponent(shortQ)}&page=1`,
           { signal }
         ).catch(() => [])
       ]);

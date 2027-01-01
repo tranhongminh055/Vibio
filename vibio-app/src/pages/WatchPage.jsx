@@ -5,6 +5,7 @@ import Hls from 'hls.js';
 import attackOnTitanData from '../data/attackOnTitanData'; // import du lieu attack on titan tu file attackontitan.js
 import { SHAUN_SEASON_NAV, SHAUN_SEASONS_DATA } from '../data/shaunTheSheepData';
 import { CURATED_MOVIES, resolvePosterUrl } from '../data/movieCatalog';
+import { mediaProxyUrl } from '../utils/mediaApi';
 import './WatchPage.css'; // import file css cua trang xem phim
 
 const getAotPoster = (seasonNum, episodeNum) => {
@@ -453,7 +454,7 @@ const WatchPage = () => {
             // Special handling for Ông Trùm (channel 900) — use Ophim API directly
             if (first.id && first.id.startsWith('ongtrum-')) {
               const idx = epParam ? Math.max(0, parseInt(epParam, 10) - 1 || 0) : parseInt(first.id.split('-')[1]) - 1;
-              fetch('https://ophim1.com/v1/api/phim/ong-trum')
+              fetch(mediaProxyUrl('s3', '/v1/api/phim/ong-trum'))
                 .then(res => res.json())
                 .then(data => {
                   const embedLink = data?.data?.item?.episodes?.[0]?.server_data?.[idx]?.link_embed;
@@ -549,7 +550,7 @@ const WatchPage = () => {
         const slug = id.toString().replace('vn-', '');
         let fallbackSearchTitle = '';
         try {
-          const detailRes = await fetch(`https://phimapi.com/phim/${slug}`);
+          const detailRes = await fetch(mediaProxyUrl('s1', `/phim/${slug}`));
           const detailData = await detailRes.json();
           if (detailData?.movie) {
             fallbackSearchTitle = detailData.movie.name || detailData.movie.origin_name || '';
@@ -584,11 +585,11 @@ const WatchPage = () => {
         // Fallback sang NguonC nếu PhimAPI chưa có nguồn phát
         try {
           const searchTerm = fallbackSearchTitle || formatSlugTitle(id);
-          const ncSearch = await fetch(`https://phim.nguonc.com/api/films/search?keyword=${encodeURIComponent(searchTerm)}`);
+          const ncSearch = await fetch(mediaProxyUrl('s2', `/api/films/search?keyword=${encodeURIComponent(searchTerm)}`));
           const ncData = await ncSearch.json();
           const firstSlug = ncData?.items?.[0]?.slug;
           if (firstSlug) {
-            const ncDetailRes = await fetch(`https://phim.nguonc.com/api/film/${firstSlug}`);
+            const ncDetailRes = await fetch(mediaProxyUrl('s2', `/api/film/${firstSlug}`));
             const ncDetail = await ncDetailRes.json();
             const ncEps = (ncDetail?.movie?.episodes?.[0]?.items || []).map((ep, idx) => ({
               name: ep.name || `Tập ${idx + 1}`,
@@ -610,7 +611,7 @@ const WatchPage = () => {
         const slug = id.toString().replace('nc-', '');
         let fallbackSearchTitle = '';
         try {
-          const detailRes = await fetch(`https://phim.nguonc.com/api/film/${slug}`);
+          const detailRes = await fetch(mediaProxyUrl('s2', `/api/film/${slug}`));
           const detailData = await detailRes.json();
           const m = detailData?.movie;
           if (m) {
@@ -652,11 +653,11 @@ const WatchPage = () => {
         // Fallback sang PhimAPI nếu NguonC chưa có nguồn phát
         try {
           const searchTerm = fallbackSearchTitle || formatSlugTitle(id);
-          const pSearch = await fetch(`https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(searchTerm)}&limit=5`);
+          const pSearch = await fetch(mediaProxyUrl('s1', `/v1/api/tim-kiem?keyword=${encodeURIComponent(searchTerm)}&limit=5`));
           const pData = await pSearch.json();
           const firstSlug = pData?.data?.items?.[0]?.slug;
           if (firstSlug) {
-            const pDetailRes = await fetch(`https://phimapi.com/phim/${firstSlug}`);
+            const pDetailRes = await fetch(mediaProxyUrl('s1', `/phim/${firstSlug}`));
             const pDetail = await pDetailRes.json();
             const serverData = pDetail?.episodes?.[0]?.server_data || [];
             if (serverData[0]?.link_embed || serverData[0]?.link_m3u8) {
@@ -677,7 +678,7 @@ const WatchPage = () => {
 
         try {
           // 1. Thử tìm trên Ophim API (ưu tiên vì có TMDB ID để so khớp chính xác)
-          const ophimSearchRes = await fetch(`https://ophim1.com/v1/api/tim-kiem?keyword=${encodeURIComponent(cleanTitle)}`);
+          const ophimSearchRes = await fetch(mediaProxyUrl('s3', `/v1/api/tim-kiem?keyword=${encodeURIComponent(cleanTitle)}`));
           const ophimSearchData = await ophimSearchRes.json();
           if (ophimSearchData?.data?.items?.length > 0) {
             // Tìm phim khớp TMDB ID trước, rồi mới so khớp năm + tên
@@ -693,7 +694,7 @@ const WatchPage = () => {
             const bestMatch = exactMatch || yearMatch || nameMatch;
 
             if (bestMatch) {
-              const ophimDetailRes = await fetch(`https://ophim1.com/v1/api/phim/${bestMatch.slug}`);
+              const ophimDetailRes = await fetch(mediaProxyUrl('s3', `/v1/api/phim/${bestMatch.slug}`));
               const ophimDetailData = await ophimDetailRes.json();
               if (ophimDetailData?.data?.item?.episodes?.[0]?.server_data?.[0]?.link_embed) {
                 setEmbedBaseUrl(ophimDetailData.data.item.episodes[0].server_data[0].link_embed);
@@ -704,7 +705,7 @@ const WatchPage = () => {
           }
 
           // 2. Thử tìm trên NguonC API nếu Ophim không có
-          const nguoncSearchRes = await fetch(`https://phim.nguonc.com/api/films/search?keyword=${encodeURIComponent(cleanTitle)}`);
+          const nguoncSearchRes = await fetch(mediaProxyUrl('s2', `/api/films/search?keyword=${encodeURIComponent(cleanTitle)}`));
           const nguoncSearchData = await nguoncSearchRes.json();
           if (nguoncSearchData?.items?.length > 0) {
             // So khớp theo tên chính xác hoặc năm sản xuất
@@ -715,7 +716,7 @@ const WatchPage = () => {
             );
 
             if (bestNguonc) {
-              const nguoncDetailRes = await fetch(`https://phim.nguonc.com/api/film/${bestNguonc.slug}`);
+              const nguoncDetailRes = await fetch(mediaProxyUrl('s2', `/api/film/${bestNguonc.slug}`));
               const nguoncDetailData = await nguoncDetailRes.json();
               if (nguoncDetailData?.movie?.episodes?.[0]?.items?.[0]?.embed) {
                 setEmbedBaseUrl(nguoncDetailData.movie.episodes[0].items[0].embed);
@@ -730,7 +731,7 @@ const WatchPage = () => {
 
         try {
           // 3. Thử tìm trên PhimAPI
-          const phimapiSearchRes = await fetch(`https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(cleanTitle)}&limit=10`);
+          const phimapiSearchRes = await fetch(mediaProxyUrl('s1', `/v1/api/tim-kiem?keyword=${encodeURIComponent(cleanTitle)}&limit=10`));
           const phimapiSearchData = await phimapiSearchRes.json();
           if (phimapiSearchData?.data?.items?.length > 0) {
             const bestPhimapi = phimapiSearchData.data.items.find(item =>
@@ -740,7 +741,7 @@ const WatchPage = () => {
             );
 
             if (bestPhimapi) {
-              const detailRes = await fetch(`https://phimapi.com/phim/${bestPhimapi.slug}`);
+              const detailRes = await fetch(mediaProxyUrl('s1', `/phim/${bestPhimapi.slug}`));
               const detailData = await detailRes.json();
               if (detailData?.episodes?.[0]?.server_data?.[0]?.link_embed) {
                 setEmbedBaseUrl(detailData.episodes[0].server_data[0].link_embed);
@@ -761,7 +762,7 @@ const WatchPage = () => {
         // Phim Thám Tử Lừng Danh Conan
         try {
           const epIndex = parseInt(id) - 8;
-          const detailRes = await fetch(`https://phimapi.com/phim/tham-tu-lung-danh-conan`);
+          const detailRes = await fetch(mediaProxyUrl('s1', '/phim/tham-tu-lung-danh-conan'));
           const detailData = await detailRes.json();
           const epData = detailData?.episodes?.[0]?.server_data?.[epIndex];
           if (epData?.link_embed || epData?.link_m3u8) {
@@ -781,7 +782,7 @@ const WatchPage = () => {
         // Nếu phim có slug PhimAPI, ưu tiên lấy link embed mới nhất từ PhimAPI trước
         if (movie.phimapiSlug) {
           try {
-            const detailRes = await fetch(`https://phimapi.com/phim/${movie.phimapiSlug}`);
+            const detailRes = await fetch(mediaProxyUrl('s1', `/phim/${movie.phimapiSlug}`));
             const detailData = await detailRes.json();
             const epData = detailData?.episodes?.[0]?.server_data?.[0];
             if (epData?.link_embed || epData?.link_m3u8) {
@@ -807,7 +808,7 @@ const WatchPage = () => {
 
           let episodesList = seasonMeta.fallbackEpisodes;
           try {
-            const detailRes = await fetch(`https://phimapi.com/phim/${seasonMeta.slug}`);
+            const detailRes = await fetch(mediaProxyUrl('s1', `/phim/${seasonMeta.slug}`));
             const detailData = await detailRes.json();
             if (detailData?.movie) {
               setDynamicMovie({
@@ -850,7 +851,7 @@ const WatchPage = () => {
           if (season === 3) phimapiSaoSlug = 'dao-kiem-than-vuc-phan-3';
 
           try {
-            const detailRes = await fetch(`https://phimapi.com/phim/${phimapiSaoSlug}`);
+            const detailRes = await fetch(mediaProxyUrl('s1', `/phim/${phimapiSaoSlug}`));
             const detailData = await detailRes.json();
             if (detailData?.movie) {
               setDynamicMovie({
@@ -883,7 +884,7 @@ const WatchPage = () => {
           finalUrl = `https://vidsrc.net/embed/tv/tt2250192/${parts[1]}/${parts[2]}`;
         } else if (id && (id.toString().includes('john-wick') || id.toString().includes('thanh-guom-diet-quy') || id.toString().includes('doraemon'))) {
           try {
-            const phimRes = await fetch(`https://phimapi.com/phim/${id}`);
+            const phimRes = await fetch(mediaProxyUrl('s1', `/phim/${id}`));
             const phimData = await phimRes.json();
             const ep0 = phimData?.episodes?.[0]?.server_data?.[0];
             if (ep0?.link_embed || ep0?.link_m3u8) {
@@ -892,7 +893,7 @@ const WatchPage = () => {
             }
           } catch { /* fallback next */ }
           try {
-            const ncRes = await fetch(`https://phim.nguonc.com/api/film/${id}`);
+            const ncRes = await fetch(mediaProxyUrl('s2', `/api/film/${id}`));
             const ncData = await ncRes.json();
             const ep0 = ncData?.movie?.episodes?.[0]?.items?.[0];
             if (ep0?.embed || ep0?.m3u8) {
@@ -901,7 +902,7 @@ const WatchPage = () => {
             }
           } catch { /* fallback next */ }
           try {
-            const ophimDetailRes = await fetch(`https://ophim1.com/v1/api/phim/${id}`);
+            const ophimDetailRes = await fetch(mediaProxyUrl('s3', `/v1/api/phim/${id}`));
             const ophimDetailData = await ophimDetailRes.json();
             const embedLink = ophimDetailData?.data?.item?.episodes?.[0]?.server_data?.[0]?.link_embed;
             if (embedLink) {
@@ -928,7 +929,7 @@ const WatchPage = () => {
 
           if (phimSlug) {
             try {
-              const pRes = await fetch(`https://phimapi.com/phim/${phimSlug}`);
+              const pRes = await fetch(mediaProxyUrl('s1', `/phim/${phimSlug}`));
               const pData = await pRes.json();
               const serverData = pData?.episodes?.[0]?.server_data || [];
               const epData = serverData[episode - 1] || serverData[0];
@@ -1521,7 +1522,7 @@ const WatchPage = () => {
                       const epNum = parseInt(selectedProgram.id.split('-')[1]);
                       const epIndex = epNum - 1;
                       try {
-                        const ophimRes = await fetch('https://ophim1.com/v1/api/phim/ong-trum');
+                        const ophimRes = await fetch(mediaProxyUrl('s3', '/v1/api/phim/ong-trum'));
                         const ophimData = await ophimRes.json();
                         const embedLink = ophimData?.data?.item?.episodes?.[0]?.server_data?.[epIndex]?.link_embed;
                         if (embedLink) {

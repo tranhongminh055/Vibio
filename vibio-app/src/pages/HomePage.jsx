@@ -37,106 +37,106 @@ const HOME_ROW_CONFIGS = [
     key: 'trending-1',
     title: 'Đang Trending Toàn Cầu Hôm Nay',
     seeAll: '/tv-shows',
-    url: 'https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=1',
+    url: '/danh-sach/phim-moi-cap-nhat-v3?page=1',
     limit: 36
   },
   {
     key: 'trending-2',
     title: 'Phim Hot Đề Xuất Toàn Thế Giới',
     seeAll: '/world',
-    url: 'https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=2',
+    url: '/danh-sach/phim-moi-cap-nhat-v3?page=2',
     limit: 36
   },
   {
     key: 'movies',
     title: 'Phim Điện Ảnh Tuyển Chọn',
     seeAll: '/movies',
-    url: 'https://phimapi.com/v1/api/danh-sach/phim-le?limit=36',
+    url: '/v1/api/danh-sach/phim-le?limit=36',
     limit: 36
   },
   {
     key: 'series',
     title: 'Phim Bộ Đang Hot',
     seeAll: '/series',
-    url: 'https://phimapi.com/v1/api/danh-sach/phim-bo?limit=36',
+    url: '/v1/api/danh-sach/phim-bo?limit=36',
     limit: 36
   },
   {
     key: 'anime',
     title: 'Hoạt Hình & Thiếu Nhi Toàn Cầu',
     seeAll: '/kids',
-    url: 'https://phimapi.com/v1/api/danh-sach/hoat-hinh?limit=36',
+    url: '/v1/api/danh-sach/hoat-hinh?limit=36',
     limit: 36
   },
   {
     key: 'thuyet-minh',
     title: 'Phim Thuyết Minh Tuyển Chọn',
     seeAll: '/world?genre=phim-thuyet-minh',
-    url: 'https://phimapi.com/v1/api/danh-sach/phim-thuyet-minh?limit=36',
+    url: '/v1/api/danh-sach/phim-thuyet-minh?limit=36',
     limit: 36
   },
   {
     key: 'long-tieng',
     title: 'Phim Lồng Tiếng Chọn Lọc',
     seeAll: '/world?genre=phim-long-tieng',
-    url: 'https://phimapi.com/v1/api/danh-sach/phim-long-tieng?limit=36',
+    url: '/v1/api/danh-sach/phim-long-tieng?limit=36',
     limit: 36
   },
   {
     key: 'tv-shows-list',
     title: 'TV Shows & Truyền Hình Thực Tế',
     seeAll: '/tv',
-    url: 'https://phimapi.com/v1/api/danh-sach/tv-shows?limit=36',
+    url: '/v1/api/danh-sach/tv-shows?limit=36',
     limit: 36
   },
   {
     key: 'us-uk',
     title: 'Phim Âu Mỹ & Hollywood Bom Tấn',
     seeAll: '/world?country=au-my',
-    url: 'https://phimapi.com/v1/api/quoc-gia/au-my?limit=36',
+    url: '/v1/api/quoc-gia/au-my?limit=36',
     limit: 36
   },
   {
     key: 'korea',
     title: 'Phim Hàn Quốc & K-Drama Hot',
     seeAll: '/world?country=han-quoc',
-    url: 'https://phimapi.com/v1/api/quoc-gia/han-quoc?limit=36',
+    url: '/v1/api/quoc-gia/han-quoc?limit=36',
     limit: 36
   },
   {
     key: 'china',
     title: 'Phim Trung Quốc & Cổ Trang',
     seeAll: '/world?country=trung-quoc',
-    url: 'https://phimapi.com/v1/api/quoc-gia/trung-quoc?limit=36',
+    url: '/v1/api/quoc-gia/trung-quoc?limit=36',
     limit: 36
   },
   {
     key: 'japan',
     title: 'Phim Nhật Bản & Thế Giới Anime',
     seeAll: '/world?country=nhat-ban',
-    url: 'https://phimapi.com/v1/api/quoc-gia/nhat-ban?limit=36',
+    url: '/v1/api/quoc-gia/nhat-ban?limit=36',
     limit: 36
   },
   {
     key: 'vietnam',
     title: 'Phim Việt & Galaxy Play',
     seeAll: '/galaxy',
-    url: 'https://phimapi.com/v1/api/quoc-gia/viet-nam?limit=36',
+    url: '/v1/api/quoc-gia/viet-nam?limit=36',
     limit: 36
   },
   {
     key: 'thailand',
     title: 'Phim Thái Lan Tuyển Chọn',
     seeAll: '/world?country=thai-lan',
-    url: 'https://phimapi.com/v1/api/quoc-gia/thai-lan?limit=36',
+    url: '/v1/api/quoc-gia/thai-lan?limit=36',
     limit: 36
   },
   {
     key: 'nguonc-global',
-    title: 'Kho Phim Tổng Hợp Toàn Cầu (NguonC)',
+    title: 'Kho Phim Tổng Hợp Toàn Cầu',
     seeAll: '/world',
     source: 'nguonc',
-    url: 'https://phim.nguonc.com/api/films/phim-moi-cap-nhat',
+    url: '/api/films/phim-moi-cap-nhat',
     pages: [1, 2, 3]
   }
 ];
@@ -146,66 +146,66 @@ const EXTRA_HOME_ROW_CONFIGS = [
     key: 'trending-3',
     title: 'Mới Cập Nhật Toàn Cầu (Trang 3)',
     seeAll: '/world?page=3',
-    url: 'https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=3',
+    url: '/danh-sach/phim-moi-cap-nhat-v3?page=3',
     limit: 36
   },
   {
     key: 'action',
     title: 'Hành Động & Võ Thuật Nghẹt Thở',
     seeAll: '/events',
-    url: 'https://phimapi.com/v1/api/the-loai/hanh-dong?limit=36',
+    url: '/v1/api/the-loai/hanh-dong?limit=36',
     limit: 36
   },
   {
     key: 'scifi',
     title: 'Khoa Học Viễn Tưởng & HBO GO',
     seeAll: '/hbo',
-    url: 'https://phimapi.com/v1/api/the-loai/vien-tuong?limit=36',
+    url: '/v1/api/the-loai/vien-tuong?limit=36',
     limit: 36
   },
   {
     key: 'horror',
     title: 'Kinh Dị & Giật Gân',
     seeAll: '/world?genre=kinh-di',
-    url: 'https://phimapi.com/v1/api/the-loai/kinh-di?limit=36',
+    url: '/v1/api/the-loai/kinh-di?limit=36',
     limit: 36
   },
   {
     key: 'romance',
     title: 'Tình Cảm & Lãng Mạn',
     seeAll: '/world?genre=tinh-cam',
-    url: 'https://phimapi.com/v1/api/the-loai/tinh-cam?limit=36',
+    url: '/v1/api/the-loai/tinh-cam?limit=36',
     limit: 36
   },
   {
     key: 'comedy',
     title: 'Hài Hước & Giải Trí',
     seeAll: '/world?genre=hai-huoc',
-    url: 'https://phimapi.com/v1/api/the-loai/hai-huoc?limit=36',
+    url: '/v1/api/the-loai/hai-huoc?limit=36',
     limit: 36
   },
   {
     key: 'nguonc-series',
-    title: 'Phim Bộ Tuyển Chọn (NguonC)',
+    title: 'Phim Bộ Tuyển Chọn Mở Rộng',
     seeAll: '/series',
     source: 'nguonc',
-    url: 'https://phim.nguonc.com/api/films/danh-sach/phim-bo',
+    url: '/api/films/danh-sach/phim-bo',
     pages: [1, 2]
   },
   {
     key: 'nguonc-movies',
-    title: 'Phim Lẻ Chiếu Rạp (NguonC)',
+    title: 'Phim Lẻ Chiếu Rạp Mở Rộng',
     seeAll: '/movies',
     source: 'nguonc',
-    url: 'https://phim.nguonc.com/api/films/danh-sach/phim-le',
+    url: '/api/films/danh-sach/phim-le',
     pages: [1, 2]
   },
   {
     key: 'nguonc-anime',
-    title: 'Hoạt Hình & Anime (NguonC)',
+    title: 'Hoạt Hình & Anime Mở Rộng',
     seeAll: '/kids',
     source: 'nguonc',
-    url: 'https://phim.nguonc.com/api/films/danh-sach/hoat-hinh',
+    url: '/api/films/danh-sach/hoat-hinh',
     pages: [1, 2]
   },
   ...WORLD_GENRES.filter(
@@ -226,7 +226,7 @@ const EXTRA_HOME_ROW_CONFIGS = [
     key: `genre-${g.slug}`,
     title: `Thể Loại: ${g.label}`,
     seeAll: `/world?genre=${g.slug}`,
-    url: `https://phimapi.com/v1/api/the-loai/${g.slug}?limit=36`,
+    url: `/v1/api/the-loai/${g.slug}?limit=36`,
     limit: 36
   })),
   ...WORLD_COUNTRIES.filter(
@@ -237,7 +237,7 @@ const EXTRA_HOME_ROW_CONFIGS = [
     key: `country-${c.slug}`,
     title: `Điện Ảnh ${c.label}`,
     seeAll: `/world?country=${c.slug}`,
-    url: `https://phimapi.com/v1/api/quoc-gia/${c.slug}?limit=36`,
+    url: `/v1/api/quoc-gia/${c.slug}?limit=36`,
     limit: 36
   }))
 ];

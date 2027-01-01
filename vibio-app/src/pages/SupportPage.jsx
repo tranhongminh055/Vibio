@@ -287,7 +287,7 @@ const SupportPage = () => {
                     : 'Gửi tin nhắn hỗ trợ mới'}
                 </h3>
                 <p>
-                  Tin nhắn sẽ được gửi thẳng tới <strong>mt1479233@gmail.com</strong> và tự gắn dấu sao chống trôi.
+                  Tin nhắn sẽ được chuyển trực tiếp tới đội ngũ quản trị VIBIO và tự động ghim ưu tiên.
                   Phản hồi sẽ hiện ở chuông thông báo &amp; gửi về email của bạn.
                 </p>
               </div>

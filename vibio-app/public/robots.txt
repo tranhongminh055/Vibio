@@ -1,7 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /support-admin
-Disallow: /spa-fallback.html
 
 Sitemap: https://vibio-app.vercel.app/sitemap.xml

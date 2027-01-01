@@ -4,8 +4,30 @@ import {
   markClientNotificationsRead
 } from '../_lib/supportStore.js';
 import { syncAdminRepliesFromGmail } from '../_lib/gmailService.js';
+import {
+  applyApiSecurityHeaders,
+  assertSameOrigin,
+  checkRateLimit,
+  isValidClientToken
+} from '../_lib/security.js';
 
 export default async function handler(req, res) {
+  applyApiSecurityHeaders(res);
+
+  if (!assertSameOrigin(req, { requireHeader: req.method === 'POST' })) {
+    return res.status(403).json({ error: 'Forbidden origin' });
+  }
+
+  const rl = checkRateLimit(req, {
+    namespace: 'support-notif',
+    limit: 45,
+    windowMs: 60 * 1000
+  });
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    return res.status(429).json({ error: 'Quá nhiều yêu cầu.' });
+  }
+
   const env = getSupportEnv();
 
   if (req.method === 'GET') {
@@ -13,7 +35,6 @@ export default async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         configured: false,
-        missing: env.missing,
         unreadCount: 0,
         notifications: []
       });
@@ -21,31 +42,29 @@ export default async function handler(req, res) {
 
     try {
       const clientToken = String(req.query?.clientToken || '').trim();
-      const userEmail = String(req.query?.email || '').trim().toLowerCase();
-      if (!clientToken && !userEmail) {
+      if (!isValidClientToken(clientToken)) {
         return res.status(200).json({
           ok: true,
           configured: env.configured,
-          missing: env.missing,
           unreadCount: 0,
           notifications: []
         });
       }
 
       if (env.mailConfigured) {
-        await syncAdminRepliesFromGmail({ force: req.query?.force === '1' });
+        // Always rate-limited passive sync for public callers
+        await syncAdminRepliesFromGmail({ force: false });
       }
 
-      const data = await listClientNotifications({ clientToken, userEmail });
+      const data = await listClientNotifications({ clientToken });
       return res.status(200).json({
         ok: true,
         configured: env.configured,
-        missing: env.missing,
         ...data
       });
     } catch (err) {
-      console.error('GET /api/support/notifications failed:', err);
-      return res.status(500).json({ error: err.message || 'Không thể tải thông báo.' });
+      console.error('GET /api/support/notifications failed:', err.message);
+      return res.status(500).json({ error: 'Không thể tải thông báo.' });
     }
   }
 
@@ -56,17 +75,18 @@ export default async function handler(req, res) {
     try {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
       const clientToken = String(body.clientToken || '').trim();
-      const userEmail = String(body.email || '').trim().toLowerCase();
-      const notificationId = body.notificationId || null;
-      const data = await markClientNotificationsRead({ clientToken, userEmail, notificationId });
+      if (!isValidClientToken(clientToken)) {
+        return res.status(400).json({ error: 'Phiên làm việc không hợp lệ.' });
+      }
+      const notificationId = body.notificationId ?? null;
+      const data = await markClientNotificationsRead({ clientToken, notificationId });
       return res.status(200).json({ ok: true, ...data });
     } catch (err) {
-      console.error('POST /api/support/notifications failed:', err);
-      return res.status(500).json({ error: err.message || 'Không thể cập nhật trạng thái thông báo.' });
+      console.error('POST /api/support/notifications failed:', err.message);
+      return res.status(500).json({ error: 'Không thể cập nhật trạng thái thông báo.' });
     }
   }
 
   res.setHeader('Allow', 'GET, POST');
   return res.status(405).json({ error: 'Method not allowed' });
 }
-

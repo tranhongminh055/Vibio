@@ -31,15 +31,15 @@ const SPECIAL_LIST_GENRES = new Set([
 function getNguonCCategoryBaseUrl(title) {
   switch (title) {
     case 'Phim Bộ':
-      return 'https://phim.nguonc.com/api/films/danh-sach/phim-bo';
+      return '/api/films/danh-sach/phim-bo';
     case 'Phim Điện Ảnh':
-      return 'https://phim.nguonc.com/api/films/danh-sach/phim-le';
+      return '/api/films/danh-sach/phim-le';
     case 'Thiếu nhi':
-      return 'https://phim.nguonc.com/api/films/danh-sach/hoat-hinh';
+      return '/api/films/danh-sach/hoat-hinh';
     case 'Truyền hình':
-      return 'https://phim.nguonc.com/api/films/danh-sach/tv-shows';
+      return '/api/films/danh-sach/tv-shows';
     default:
-      return 'https://phim.nguonc.com/api/films/phim-moi-cap-nhat';
+      return '/api/films/phim-moi-cap-nhat';
   }
 }
 
@@ -48,14 +48,14 @@ function getCategoryEndpoint(title, page, country = '', genre = '') {
 
   if (genre === '__trending__') {
     if (country) {
-      return `https://phimapi.com/v1/api/quoc-gia/${country}?${params.toString()}`;
+      return `/v1/api/quoc-gia/${country}?${params.toString()}`;
     }
-    return `https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${page}`;
+    return `/danh-sach/phim-moi-cap-nhat-v3?page=${page}`;
   }
 
   if (SPECIAL_LIST_GENRES.has(genre)) {
     if (country) params.set('country', country);
-    return `https://phimapi.com/v1/api/danh-sach/${genre}?${params.toString()}`;
+    return `/v1/api/danh-sach/${genre}?${params.toString()}`;
   }
 
   let basePath = '';
@@ -89,7 +89,7 @@ function getCategoryEndpoint(title, page, country = '', genre = '') {
       } else if (country) {
         basePath = `/v1/api/quoc-gia/${country}`;
       } else {
-        return `https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${page}`;
+        return `/danh-sach/phim-moi-cap-nhat-v3?page=${page}`;
       }
   }
 
@@ -102,7 +102,7 @@ function getCategoryEndpoint(title, page, country = '', genre = '') {
     basePath = `/v1/api/the-loai/${genre}`;
   }
 
-  return `https://phimapi.com${basePath}?${params.toString()}`;
+  return `${basePath}?${params.toString()}`;
 }
 
 function getCuratedForCategory(title) {
@@ -273,12 +273,12 @@ const CategoryPage = ({ title }) => {
       const nguoncPages = [nguoncStart, nguoncStart + 1, nguoncStart + 2];
       const globalTasks = [
         !isTrendingPrimary
-          ? fetchPhimApiCatalog(`https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${apiPage1}`, {
+          ? fetchPhimApiCatalog(`/danh-sach/phim-moi-cap-nhat-v3?page=${apiPage1}`, {
             signal: controller.signal
           }).then((items) => items.map((t) => ({ ...t, badge: t.badge || 'Trending' }))).catch(() => [])
           : Promise.resolve([]),
         !isTrendingPrimary
-          ? fetchPhimApiCatalog(`https://phimapi.com/danh-sach/phim-moi-cap-nhat-v3?page=${apiPage2}`, {
+          ? fetchPhimApiCatalog(`/danh-sach/phim-moi-cap-nhat-v3?page=${apiPage2}`, {
             signal: controller.signal
           }).then((items) => items.map((t) => ({ ...t, badge: t.badge || 'Trending' }))).catch(() => [])
           : Promise.resolve([]),
