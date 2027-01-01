@@ -1,8 +1,61 @@
 {
+  "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/home",
+      "destination": "/home.html"
+    },
+    {
+      "source": "/series",
+      "destination": "/series.html"
+    },
+    {
+      "source": "/movies",
+      "destination": "/movies.html"
+    },
+    {
+      "source": "/kids",
+      "destination": "/kids.html"
+    },
+    {
+      "source": "/world",
+      "destination": "/world.html"
+    },
+    {
+      "source": "/tv",
+      "destination": "/tv.html"
+    },
+    {
+      "source": "/hbo",
+      "destination": "/hbo.html"
+    },
+    {
+      "source": "/galaxy",
+      "destination": "/galaxy.html"
+    },
+    {
+      "source": "/tv-shows",
+      "destination": "/tv-shows.html"
+    },
+    {
+      "source": "/events",
+      "destination": "/events.html"
+    },
+    {
+      "source": "/sports",
+      "destination": "/sports.html"
+    },
+    {
+      "source": "/support",
+      "destination": "/support.html"
+    },
+    {
+      "source": "/support-admin",
+      "destination": "/support-admin.html"
+    },
+    {
       "source": "/((?!api/).*)",
-      "destination": "/index.html"
+      "destination": "/spa-fallback.html"
     }
   ],
   "headers": [
@@ -11,7 +64,16 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "no-cache, no-store, must-revalidate"
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(.*).html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
         }
       ]
     },

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
+import RouteSeo from './RouteSeo';
 import './FrameLayout.css';
 
 const DESKTOP_WIDTH = 1280;
@@ -34,6 +35,7 @@ const FrameLayout = () => {
         className={`vibio-frame-canvas ${isScaled ? 'vibio-frame-canvas--scaled' : ''}`}
         style={isScaled ? { '--frame-scale': scale } : undefined}
       >
+        <RouteSeo />
         <Outlet />
       </div>
     </div>
