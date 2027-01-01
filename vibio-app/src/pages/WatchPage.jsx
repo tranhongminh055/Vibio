@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom'; // impor
 import { ArrowLeft, ThumbsUp, Plus, Share2, SkipForward } from 'lucide-react'; // import cac icon cua lucide-react
 import Hls from 'hls.js';
 import attackOnTitanData from '../data/attackOnTitanData'; // import du lieu attack on titan tu file attackontitan.js
+import { SHAUN_SEASON_NAV, SHAUN_SEASONS_DATA } from '../data/shaunTheSheepData';
 import { CURATED_MOVIES, resolvePosterUrl } from '../data/movieCatalog';
 import './WatchPage.css'; // import file css cua trang xem phim
 
@@ -292,6 +293,20 @@ const WatchPage = () => {
     movie = { ...movie, poster: curatedMatch.image };
   }
 
+  if (id && SHAUN_SEASONS_DATA[String(id)]) {
+    const shaunSeason = SHAUN_SEASONS_DATA[String(id)];
+    movie = {
+      title: shaunSeason.title,
+      originTitle: shaunSeason.originTitle,
+      year: shaunSeason.year,
+      duration: shaunSeason.duration,
+      quality: shaunSeason.quality,
+      lang: shaunSeason.lang,
+      desc: shaunSeason.desc,
+      poster: shaunSeason.poster
+    };
+  }
+
   if (id && id.toString().startsWith('sao-')) {
     const parts = id.toString().split('-');
     const season = parts[1];
@@ -345,6 +360,7 @@ const WatchPage = () => {
   const currentSaoRouteId = id?.toString().startsWith('sao-')
     ? `vn-dao-kiem-than-vuc-phan-${parseInt(id.toString().split('-')[1], 10) || 1}`
     : String(id);
+  const isShaunRoute = SHAUN_SEASON_NAV.some((s) => s.id === String(id));
   const [embedUrl, setEmbedUrl] = React.useState("");
   const [embedBaseUrl, setEmbedBaseUrl] = React.useState("");
   const [m3u8Url, setM3u8Url] = React.useState("");
@@ -374,12 +390,14 @@ const WatchPage = () => {
   const RESOLUTIONS = ['Auto', '144p', '240p', '360p', '480p', '720p', '1080p', '4K'];
 
   const extractM3u8Url = (embedLink, explicitM3u8 = '') => {
-    if (explicitM3u8 && explicitM3u8.includes('.m3u8')) return explicitM3u8;
+    if (explicitM3u8 && (explicitM3u8.includes('.m3u8') || /\.(mp4|webm|ogg)(\?.*)?$/i.test(explicitM3u8))) {
+      return explicitM3u8;
+    }
     if (!embedLink) return '';
     try {
       const u = new URL(embedLink);
       const paramUrl = u.searchParams.get('url');
-      if (paramUrl && paramUrl.includes('.m3u8')) return paramUrl;
+      if (paramUrl && (paramUrl.includes('.m3u8') || /\.(mp4|webm|ogg)(\?.*)?$/i.test(paramUrl))) return paramUrl;
     } catch { /* ignore */ }
     return '';
   };
@@ -499,6 +517,33 @@ const WatchPage = () => {
       setIsChannel(false);
       setChannelPrograms([]);
       setSelectedProgram(null);
+
+      if (id && SHAUN_SEASONS_DATA[String(id)]) {
+        const shaunSeason = SHAUN_SEASONS_DATA[String(id)];
+        const eps = shaunSeason.episodes || [];
+        const searchParams = new URLSearchParams(location.search || window.location.search);
+        const epParam = parseInt(searchParams.get('ep') || '1', 10);
+        const startIdx = !Number.isNaN(epParam) && epParam >= 1 ? Math.min(epParam - 1, Math.max(0, eps.length - 1)) : 0;
+        const firstEp = eps[startIdx] || eps[0];
+
+        setDynamicEpisodes(eps);
+        setSelectedEpisodeIndex(startIdx);
+        setDynamicMovie({
+          title: firstEp ? `${shaunSeason.title} — ${firstEp.name}` : shaunSeason.title,
+          originTitle: shaunSeason.originTitle,
+          year: shaunSeason.year,
+          duration: shaunSeason.duration,
+          quality: shaunSeason.quality,
+          lang: shaunSeason.lang,
+          episodeCurrent: `${eps.length}/${eps.length} Tập`,
+          desc: shaunSeason.desc,
+          poster: shaunSeason.poster
+        });
+        if (firstEp?.link_m3u8 || firstEp?.link_embed) {
+          setPlaybackSource(firstEp.link_embed || '', firstEp.link_m3u8 || '');
+        }
+        return;
+      }
 
       if (id && id.toString().startsWith('vn-')) {
         const slug = id.toString().replace('vn-', '');
@@ -980,6 +1025,15 @@ const WatchPage = () => {
       hlsInstanceRef.current = null;
     }
 
+    if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(m3u8Url)) {
+      videoEl.src = m3u8Url;
+      videoEl.play().catch(() => {});
+      return () => {
+        videoEl.removeAttribute('src');
+        videoEl.load();
+      };
+    }
+
     if (Hls.isSupported()) {
       const hls = new Hls({ enableWorker: true });
       hlsInstanceRef.current = hls;
@@ -1222,6 +1276,19 @@ const WatchPage = () => {
         };
       }
     }
+    if (isShaunRoute) {
+      const idx = SHAUN_SEASON_NAV.findIndex((s) => s.id === String(id));
+      if (idx >= 0 && idx + 1 < SHAUN_SEASON_NAV.length) {
+        const nextSeason = SHAUN_SEASON_NAV[idx + 1];
+        return {
+          type: 'route',
+          to: `/watch/${nextSeason.id}`,
+          title: `Shaun the Sheep — ${nextSeason.label}`,
+          subtitle: 'Phần tiếp theo',
+          poster: displayMovie?.poster || ''
+        };
+      }
+    }
 
     const numericId = Number(id);
     if (!Number.isNaN(numericId) && numericId >= 8 && numericId < 107 && String(id) === String(numericId)) {
@@ -1341,6 +1408,10 @@ const WatchPage = () => {
         return;
       }
       setSelectedEpisodeIndex(action.nextIndex);
+      if (id && SHAUN_SEASONS_DATA[String(id)] && action.ep) {
+        const shaunSeason = SHAUN_SEASONS_DATA[String(id)];
+        setDynamicMovie((prev) => (prev ? { ...prev, title: `${shaunSeason.title} — ${action.ep.name}` } : prev));
+      }
       if (action.ep?.link_embed || action.ep?.link_m3u8) {
         setPlaybackSource(action.ep.link_embed || '', action.ep.link_m3u8 || '');
       }
@@ -1674,7 +1745,7 @@ const WatchPage = () => {
       </div>
 
       {/* Chọn phần & chọn tập cho phim bộ */}
-      {!isChannel && (isCyberpunkRoute || isInvincibleRoute || isKaitoRoute || isSaoRoute || dynamicEpisodes.length > 1) && (
+      {!isChannel && (isCyberpunkRoute || isInvincibleRoute || isKaitoRoute || isSaoRoute || isShaunRoute || dynamicEpisodes.length > 1) && (
         <div className="channel-program-list">
           {isCyberpunkRoute && (
             <div style={{ marginBottom: '1rem' }}>
@@ -1744,6 +1815,23 @@ const WatchPage = () => {
             </div>
           )}
 
+          {isShaunRoute && (
+            <div style={{ marginBottom: '1rem' }}>
+              <h3 style={{ marginBottom: '0.6rem' }}>Chọn phần (Shaun the Sheep — Chú Cừu Thông Minh)</h3>
+              <div className="program-buttons">
+                {SHAUN_SEASON_NAV.map((season) => (
+                  <button
+                    key={season.id}
+                    className={`program-btn ${String(id) === season.id ? 'active' : ''}`}
+                    onClick={() => navigate(`/watch/${season.id}`, { replace: true, state: location.state })}
+                  >
+                    {season.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {dynamicEpisodes.length > 0 && (
             <>
               <h3>Danh sách tập ({dynamicEpisodes.length} tập)</h3>
@@ -1761,6 +1849,10 @@ const WatchPage = () => {
                         return;
                       }
                       setSelectedEpisodeIndex(idx);
+                      if (id && SHAUN_SEASONS_DATA[String(id)]) {
+                        const shaunSeason = SHAUN_SEASONS_DATA[String(id)];
+                        setDynamicMovie((prev) => (prev ? { ...prev, title: `${shaunSeason.title} — ${ep.name}` } : prev));
+                      }
                       if (ep.link_embed || ep.link_m3u8) {
                         setPlaybackSource(ep.link_embed || '', ep.link_m3u8 || '');
                       }

@@ -468,6 +468,116 @@ export const CURATED_MOVIES = [
     isNew: true
   },
   {
+    id: 'shaun-1',
+    title: 'Shaun the Sheep - Phần 1 (2007)',
+    rawTitle: 'Chú Cừu Thông Minh Shaun the Sheep Phần 1 Season 1',
+    subtitle: 'Hoạt Hình • Thiếu Nhi • 27 Tập',
+    image: 'https://static.tvmaze.com/uploads/images/original_untouched/594/1486166.jpg',
+    rating: '9.4',
+    badge: 'Phần 1 • 27 Tập',
+    isNew: true
+  },
+  {
+    id: 'shaun-2',
+    title: 'Shaun the Sheep - Phần 2 (2009)',
+    rawTitle: 'Chú Cừu Thông Minh Shaun the Sheep Phần 2 Season 2',
+    subtitle: 'Hoạt Hình • Thiếu Nhi • 40 Tập',
+    image: 'https://static.tvmaze.com/uploads/images/original_untouched/594/1486166.jpg',
+    rating: '9.3',
+    badge: 'Phần 2 • 40 Tập',
+    isNew: true
+  },
+  {
+    id: 'shaun-3',
+    title: 'Shaun the Sheep - Phần 3 (2012)',
+    rawTitle: 'Chú Cừu Thông Minh Shaun the Sheep Phần 3 Season 3',
+    subtitle: 'Hoạt Hình • Thiếu Nhi • Trọn Bộ 20 Tập',
+    image: 'https://phimimg.com/upload/vod/20240209-1/771b2e0d8b6616b02f7551c24e9edacf.jpg',
+    rating: '9.2',
+    badge: 'Phần 3 • Full 20 Tập',
+    isNew: false
+  },
+  {
+    id: 'vn-chu-cuu-shaun-phan-4',
+    title: 'Shaun the Sheep - Phần 4 (2015)',
+    rawTitle: 'Chú Cừu Shaun Phần 4 Shaun the Sheep Season 4',
+    subtitle: 'Hoạt Hình • Thiếu Nhi • 20 Tập',
+    image: 'https://phimimg.com/upload/vod/20240209-1/771b2e0d8b6616b02f7551c24e9edacf.jpg',
+    rating: '9.2',
+    badge: 'Phần 4 • 20 Tập',
+    isNew: false
+  },
+  {
+    id: 'shaun-5',
+    title: 'Shaun the Sheep - Phần 5 (2016)',
+    rawTitle: 'Chú Cừu Thông Minh Shaun the Sheep Phần 5 Season 5',
+    subtitle: 'Hoạt Hình • Thiếu Nhi • 20 Tập HD',
+    image: 'https://phimimg.com/upload/vod/20240121-1/3e95dea5e0f89c0da4373ef3ceddfe27.jpg',
+    rating: '9.3',
+    badge: 'Phần 5 • 20 Tập',
+    isNew: false
+  },
+  {
+    id: 'shaun-6',
+    title: 'Shaun the Sheep - Phần 6: Trang Trại Mossy (2020)',
+    rawTitle: 'Cừu Quê Ra Phố Cuộc Phiêu Lưu Từ Trang Trại Shaun the Sheep Season 6 Adventures from Mossy Bottom',
+    subtitle: 'Hoạt Hình • Thiếu Nhi • 20 Tập HD',
+    image: 'https://phimimg.com/upload/vod/20241216-1/c74fd9803b88c90f8653a68be75a7f15.jpg',
+    rating: '9.4',
+    badge: 'Phần 6 • 20 Tập',
+    isNew: true
+  },
+  {
+    id: 'shaun-7',
+    title: 'Shaun the Sheep - Phần 7 (2025)',
+    rawTitle: 'Chú Cừu Thông Minh Shaun the Sheep Phần 7 Season 7 Series 7',
+    subtitle: 'Hoạt Hình • Thiếu Nhi • 18 Tập HD',
+    image: 'https://phimimg.com/uploads/movies/20261028/shaun-the-sheep-quai-la-ghe-nha-poster.webp',
+    rating: '9.5',
+    badge: 'Phần 7 • 18 Tập',
+    isNew: true
+  },
+  {
+    id: 'vn-cuu-que-ra-pho',
+    title: 'Shaun the Sheep Movie: Cừu Quê Ra Phố (2015)',
+    rawTitle: 'Cừu Quê Ra Phố Shaun the Sheep Movie 2015',
+    subtitle: 'Hoạt Hình • Điện Ảnh • Full HD',
+    image: 'https://phimimg.com/upload/vod/20240121-1/3e95dea5e0f89c0da4373ef3ceddfe27.jpg',
+    rating: '9.1',
+    badge: 'Movie 1',
+    isNew: false
+  },
+  {
+    id: 'vn-chu-cuu-shaun-nguoi-ban-ngoai-hanh-tinh',
+    title: 'Shaun the Sheep: Người Bạn Ngoài Hành Tinh (2019)',
+    rawTitle: 'Chú Cừu Shaun Người Bạn Ngoài Hành Tinh Farmageddon',
+    subtitle: 'Hoạt Hình • Điện Ảnh • Full HD',
+    image: 'https://phimimg.com/upload/vod/20231115-1/47f642bd07a6720df23e736cbf4d9ac1.jpg',
+    rating: '9.0',
+    badge: 'Movie 2',
+    isNew: false
+  },
+  {
+    id: 'vn-shaun-the-sheep-the-flight-before-christmas',
+    title: 'Shaun the Sheep: Chuyến Bay Trước Giáng Sinh (2021)',
+    rawTitle: 'Shaun the Sheep The Flight Before Christmas Giáng Sinh',
+    subtitle: 'Hoạt Hình • Tập Đặc Biệt',
+    image: 'https://phimimg.com/upload/vod/20231110-1/719e7fe6e9f0857c67e3bad2b39e5f47.jpg',
+    rating: '8.9',
+    badge: 'Đặc Biệt',
+    isNew: false
+  },
+  {
+    id: 'vn-shaun-the-sheep-quai-la-ghe-nha',
+    title: 'Shaun the Sheep: "Quái Lạ" Ghé Nhà (2026)',
+    rawTitle: 'Shaun the Sheep The Beast of Mossy Bottom Quái Lạ Ghé Nhà 2026',
+    subtitle: 'Hoạt Hình • Điện Ảnh • Mới 2026',
+    image: 'https://phimimg.com/uploads/movies/20261028/shaun-the-sheep-quai-la-ghe-nha-poster.webp',
+    rating: '9.3',
+    badge: 'Movie 2026',
+    isNew: true
+  },
+  {
     id: 'vn-dao-kiem-than-vuc-phan-1',
     title: 'Sword Art Online - Phần 1 (2012)',
     rawTitle: 'Đao Kiếm Thần Vực (Phần 1)',

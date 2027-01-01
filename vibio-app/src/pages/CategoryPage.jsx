@@ -139,6 +139,17 @@ function getCuratedForCategory(title) {
   }
   if (title === 'Thiếu nhi') {
     const kidsFeaturedIds = [
+      'shaun-1',
+      'shaun-2',
+      'shaun-3',
+      'vn-chu-cuu-shaun-phan-4',
+      'shaun-5',
+      'shaun-6',
+      'shaun-7',
+      'vn-cuu-que-ra-pho',
+      'vn-chu-cuu-shaun-nguoi-ban-ngoai-hanh-tinh',
+      'vn-shaun-the-sheep-the-flight-before-christmas',
+      'vn-shaun-the-sheep-quai-la-ghe-nha',
       'vn-sieu-dao-chich-kaito-kid',
       'vn-ao-thuat-gia-kaito-1412',
       'vn-dao-kiem-than-vuc-phan-1',

@@ -67,15 +67,15 @@ export const ROUTE_SEO = {
   '/kids': {
     title: 'Phim Thiếu Nhi & Anime Hoạt Hình Hay Nhất | VIBIO',
     description:
-      'Xem anime và phim hoạt hình thiếu nhi miễn phí trên VIBIO: Thám Tử Lừng Danh Conan, Kaito Kid 1412, Sword Art Online, Doraemon, Attack on Titan và nhiều bộ anime hot.',
+      'Xem hoạt hình thiếu nhi và anime miễn phí trên VIBIO: trọn bộ Shaun the Sheep Phần 1–7, Thám Tử Lừng Danh Conan, Kaito Kid 1412, Sword Art Online và Doraemon.',
     canonicalPath: '/kids',
     h1: 'Thế Giới Thiếu Nhi & Anime Hoạt Hình',
     summary:
-      'Kho phim hoạt hình và anime phong phú gồm Thám Tử Lừng Danh Conan, Siêu Đạo Chích Kaito Kid, Đao Kiếm Thần Vực (Sword Art Online), Doraemon và hàng nghìn tập anime mới mỗi tuần.',
+      'Kho phim hoạt hình và anime phong phú gồm trọn bộ Shaun the Sheep (Chú Cừu Thông Minh Phần 1–7 & Phim Điện Ảnh), Thám Tử Lừng Danh Conan, Siêu Đạo Chích Kaito Kid, Đao Kiếm Thần Vực (Sword Art Online) và Doraemon.',
     highlights: [
+      'Trọn bộ Shaun the Sheep Phần 1–7 đầy đủ từng tập + 4 phim điện ảnh',
       'Trọn bộ series Sword Art Online, Conan, Kaito Kid',
-      'Hoạt hình gia đình an toàn, hình ảnh sắc nét',
-      'Cập nhật anime mùa mới liên tục'
+      'Hoạt hình gia đình an toàn, hình ảnh sắc nét Full HD'
     ],
     schemaType: 'CollectionPage'
   },
